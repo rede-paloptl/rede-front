@@ -2,9 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
-  ArrowLeftRight,
   ChevronDown,
   History,
   Languages,
@@ -24,12 +23,12 @@ import { externalLinkProps } from "@/lib/siteSettings";
 import { cn } from "@/lib/utils";
 
 import CustomImage from "./CustomImage";
+import { ProfileSwitcher } from "./ProfileSwitcher";
 import { Button } from "./ui/button";
 
 export const TopBar: React.FC = () => {
-  const { user, signOut, activeProfile, switchProfile } = useAuth();
+  const { user, signOut, activeProfile } = useAuth();
   const pathname = usePathname();
-  const router = useRouter();
   const { topbar, placeholders } = useSiteSettings();
 
   // Links e logótipo geridos no painel (Personalizar > Menu do topo).
@@ -54,11 +53,9 @@ export const TopBar: React.FC = () => {
   // Contas Empresa anteriores aos perfis associados nao os podem criar.
   const canManageAssociatedProfiles = user?.profileData?.accountType !== "company";
 
-  const handleBackToAccount = () => {
+  const closeMenus = () => {
     setIsUserMenuOpen(false);
     setIsMobileMenuOpen(false);
-    switchProfile(null);
-    router.push("/profile");
   };
 
 
@@ -192,19 +189,9 @@ export const TopBar: React.FC = () => {
                 <div
                   id="desktop-user-menu"
                   role="menu"
-                  className="absolute right-0 top-full mt-3 w-60 overflow-hidden rounded-xl border border-white/10 bg-rede-surface py-1 shadow-2xl"
+                  className="absolute right-0 top-full mt-3 w-72 overflow-hidden rounded-xl border border-white/10 bg-rede-surface pb-1 shadow-2xl"
                 >
-                  {activeProfile && (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={handleBackToAccount}
-                      className="flex w-full items-center gap-2 border-b border-white/10 px-4 py-3 text-left text-sm text-rede-yellow transition-colors hover:bg-white/5 focus-visible:bg-white/5 focus-visible:outline-none"
-                    >
-                      <ArrowLeftRight aria-hidden="true" className="h-4 w-4 shrink-0" />
-                      <span className="truncate">Voltar a {user.name}</span>
-                    </button>
-                  )}
+                  <ProfileSwitcher isOpen={isUserMenuOpen} onSwitched={closeMenus} />
 
                   <Link
                     href="/profile"
@@ -316,27 +303,8 @@ export const TopBar: React.FC = () => {
           className="mx-auto flex min-h-full w-full max-w-lg flex-col px-4 py-6 sm:px-6"
         >
           {user && (
-            <div className="mb-6 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-4">
-              <CustomImage
-                src={avatarUrl}
-                fallbackSrc={placeholders.avatarUrl}
-                alt={`Fotografia de perfil de ${displayedProfile.name}`}
-                height={48}
-                width={48}
-                className="h-12 w-12 shrink-0 rounded-full object-cover"
-              />
-
-              <div className="min-w-0">
-                <p className="truncate font-medium text-rede-white">
-                  {displayedProfile.name}
-                </p>
-
-                {profession && (
-                  <p className="truncate text-sm text-rede-gray">
-                    {profession}
-                  </p>
-                )}
-              </div>
+            <div className="-mx-2 mb-4">
+              <ProfileSwitcher isOpen={isMobileMenuOpen} onSwitched={closeMenus} />
             </div>
           )}
 
@@ -383,17 +351,6 @@ export const TopBar: React.FC = () => {
                     <Users aria-hidden="true" className="h-4 w-4" />
                     Perfis Associados
                   </Link>
-                )}
-
-                {activeProfile && (
-                  <button
-                    type="button"
-                    onClick={handleBackToAccount}
-                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-rede-yellow px-5 py-3 text-sm font-medium text-rede-yellow transition-colors hover:bg-rede-yellow hover:text-rede-surface"
-                  >
-                    <ArrowLeftRight aria-hidden="true" className="h-4 w-4 shrink-0" />
-                    <span className="truncate">Voltar a {user.name}</span>
-                  </button>
                 )}
 
                 <Link

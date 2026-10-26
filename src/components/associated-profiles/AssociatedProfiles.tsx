@@ -1,11 +1,10 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 
 import {
-  createAssociatedProfile,
   deleteAssociatedProfile,
   getAssociatedProfiles,
   type AssociatedProfile,
@@ -16,11 +15,10 @@ import { ContentState } from "@/components/ContentState";
 import { useSiteSettings } from "@/components/contexts/SiteSettingsContext";
 import CustomImage from "@/components/CustomImage";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/modal";
-import { Select } from "@/components/ui/select";
 import { useAuth } from "@/hooks/useAuth";
-import type { CompanyType } from "@/types/User";
+
+import { AssociatedProfileForm } from "./AssociatedProfileForm";
 
 const typeLabel = (profile: AssociatedProfile) =>
   companyTypeOptions.find((option) => option.value === profile.profileData?.companyType)?.label ?? "Empresa";
@@ -41,9 +39,6 @@ export const AssociatedProfiles: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState("");
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [newName, setNewName] = useState("");
-  const [newType, setNewType] = useState<CompanyType>("empresa");
-  const [createError, setCreateError] = useState("");
   const [isCreating, setIsCreating] = useState(false);
 
   const [profileToDelete, setProfileToDelete] = useState<AssociatedProfile | null>(null);
@@ -80,40 +75,16 @@ export const AssociatedProfiles: React.FC = () => {
     void getAssociatedProfiles().then(applyProfiles);
   }, [loading, isAuthenticated, applyProfiles, router]);
 
-  const openCreate = () => {
-    setNewName("");
-    setNewType("empresa");
-    setCreateError("");
-    setIsCreateOpen(true);
-  };
+  const openCreate = () => setIsCreateOpen(true);
 
   const closeCreate = useCallback(() => {
     if (!isCreating) setIsCreateOpen(false);
   }, [isCreating]);
 
-  const handleCreate = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (newName.trim().length < 2 || isCreating) return;
-
-    setCreateError("");
-    setIsCreating(true);
-
-    const response = await createAssociatedProfile({ name: newName.trim(), companyType: newType });
-
-    if (response.unauthorized) {
-      expireSession(response.message);
-      return;
-    }
-
-    if (response.error || !response.data) {
-      setCreateError(response.message || "Não foi possível criar o perfil.");
-      setIsCreating(false);
-      return;
-    }
-
-    // O perfil novo passa a ser o activo e completa-se no onboarding de entidade.
-    switchProfile(response.data.profile);
-    router.push("/onboarding");
+  // O perfil novo ja vem preenchido: passa a ser o activo e abre-se no /profile.
+  const handleCreated = (profile: AssociatedProfile) => {
+    switchProfile(profile);
+    router.push("/profile");
   };
 
   const handleEdit = (profile: AssociatedProfile) => {
@@ -241,46 +212,26 @@ export const AssociatedProfiles: React.FC = () => {
         </ul>
       )}
 
-      <Modal open={isCreateOpen} onClose={closeCreate} closeOnBackdropClick={false} wrapperClassName="max-w-md">
-        <form onSubmit={handleCreate} className="flex flex-col gap-5">
-          <h2 className="text-xl font-semibold text-rede-white">Criar Perfil</h2>
-
-          <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium text-rede-white">Tipo de perfil</label>
-            <Select
-              variant="secondary"
-              options={companyTypeOptions}
-              value={newType}
-              onChange={(value) => setNewType(value as CompanyType)}
-            />
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium text-rede-white" htmlFor="associatedProfileName">Nome</label>
-            <Input
-              variant="secondary"
-              id="associatedProfileName"
-              placeholder="Nome da entidade"
-              value={newName}
-              onChange={(event) => setNewName(event.target.value)}
-              autoFocus
-            />
-          </div>
-
-          {createError && <p role="alert" className="text-sm text-rede-red">{createError}</p>}
-
-          <Button
-            type="submit"
-            containerClassName="w-full"
-            className="text-rede-surface"
-            disabled={newName.trim().length < 2 || isCreating}
-          >
-            {isCreating ? "A criar perfil..." : "Criar e continuar"}
-          </Button>
-        </form>
+      <Modal
+        open={isCreateOpen}
+        onClose={closeCreate}
+        closeOnBackdropClick={false}
+        wrapperClassName="max-w-xl"
+        panelClassName="rounded-none border-[1.3px] border-rede-white/20 p-6 sm:p-8"
+      >
+        <AssociatedProfileForm
+          onCreated={handleCreated}
+          onUnauthorized={expireSession}
+          onBusyChange={setIsCreating}
+        />
       </Modal>
 
-      <Modal open={Boolean(profileToDelete)} onClose={closeDelete} wrapperClassName="max-w-md">
+      <Modal
+        open={Boolean(profileToDelete)}
+        onClose={closeDelete}
+        wrapperClassName="max-w-md"
+        panelClassName="rounded-none border-[1.3px] border-rede-white/20 p-6 sm:p-8"
+      >
         <div className="flex flex-col gap-5">
           <h2 className="text-xl font-semibold text-rede-white">Apagar perfil</h2>
           <p className="text-sm leading-6 text-rede-bg-200">

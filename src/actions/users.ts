@@ -244,6 +244,8 @@ export type CreateAssociatedProfileInput = {
   name: string;
   companyType: CompanyType;
   username?: string;
+  /** Dados do assistente de criacao; gravados com o perfil, de uma so vez. */
+  profileData?: Partial<User["profileData"]>;
 };
 
 export type CreateAssociatedProfileResponseType = {
