@@ -10,6 +10,7 @@ export const reservedRoutes = new Set([
   "about",
   "agency",
   "api",
+  "associated-profiles",
   "confirm-account",
   "film-commission",
   "historico",

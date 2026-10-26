@@ -2,13 +2,13 @@
 
 import { customBlur } from '@/app/fonts';
 import type { SignupPayload } from '@/actions/authentication';
-import { AccountType, CompanyType, User } from '@/types/User';
+import { User } from '@/types/User';
 import { Heading } from "../ui/heading"
 import { Text } from '../ui/text';
 import { FormEvent, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '../ui/button';
-import { Building2, ChevronRight, MailCheck, UserRound } from 'lucide-react';
+import { ChevronRight, MailCheck } from 'lucide-react';
 import { Input } from '../ui/Input';
 import { useAuth } from '@/hooks/useAuth';
 import type { GoogleSignInResult } from '@/lib/googleAuth';
@@ -16,8 +16,6 @@ import { ResendConfirmation } from './ResendConfirmation';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { POST_AUTH_REDIRECT } from './GuestOnly';
 import { TURNSTILE_SITE_KEY, TurnstileHandle, TurnstileWidget } from './TurnstileWidget';
-import { Select } from '../ui/select';
-import { companyTypeOptions } from './data';
 import { useSiteSettings } from '@/components/contexts/SiteSettingsContext';
 import { findLinkHref } from '@/lib/siteSettings';
 
@@ -104,20 +102,6 @@ export const Signup: React.FC = () => {
     // Nome com pelo menos 2 caracteres e email valido, como exige a API.
     const hasRequiredFields = register.name.trim().length >= 2 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(register.email.trim());
     const canAdvance = hasRequiredFields && acceptedTerms && (!needsTurnstile || turnstileToken.length > 0);
-
-    // O sub-tipo so existe nas contas de empresa; comeca em "empresa".
-    const updateAccountType = (accountType: AccountType) => {
-        setRegister((lastState) => {
-            const { companyType, ...profileData } = lastState.profileData;
-
-            return {
-                ...lastState,
-                profileData: accountType === 'company'
-                    ? { ...profileData, accountType, companyType: companyType ?? 'empresa' }
-                    : { ...profileData, accountType },
-            };
-        });
-    }
 
     const showError = (text: string) => {
         setRequireConfirmation(false);
@@ -279,47 +263,14 @@ export const Signup: React.FC = () => {
                     <div className={`h-2 rounded-full 'bg-rede-white/20`} key={"fjfdsckv"} />
                 </div>
                 <Text className="text-[14px] leading-5 font-bold text-rede-yellow">
-                    Passo 1 de 2: {register.profileData.accountType === 'individual' ? 'Perfil Individual' : 'Perfil Empresa'}
+                    Passo 1 de 2: Perfil Individual
                 </Text>
             </div>
 
             <form className='w-full h-auto mt-6' onSubmit={handleSubmit}>
                 <div className='w-full flex flex-col gap-6'>
-                    <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
-                        <Button
-                            type='button'
-                            variant={register.profileData.accountType === 'individual' ? 'primary' : 'secondary'}
-                            icon={<UserRound width={14} height={14} />}
-                            className={register.profileData.accountType === 'individual' ? 'text-rede-surface' : ''}
-                            containerClassName='w-full'
-                            onClick={() => updateAccountType('individual')}
-                        >
-                            Individual
-                        </Button>
-                        <Button
-                            type='button'
-                            variant={register.profileData.accountType === 'company' ? 'primary' : 'secondary'}
-                            icon={<Building2 width={14} height={14} />}
-                            className={register.profileData.accountType === 'company' ? 'text-rede-surface' : ''}
-                            containerClassName='w-full'
-                            onClick={() => updateAccountType('company')}
-                        >
-                            Empresa
-                        </Button>
-                    </div>
-
-                    {register.profileData.accountType === 'company' && (
-                        <div className='flex flex-col gap-2'>
-                            <label className='text-[20px] leading-7'>Tipo de entidade</label>
-                            <Select
-                                variant={"secondary"}
-                                options={companyTypeOptions}
-                                value={register.profileData.companyType}
-                                onChange={(value) => setRegister((lastState) => ({ ...lastState, profileData: { ...lastState.profileData, companyType: value as CompanyType } }))}
-                            />
-                        </div>
-                    )}
-
+                    {/* Uma conta e sempre Individual. Empresas, festivais e instituicoes
+                        criam-se depois, em Perfis Associados. */}
                     <div className='flex flex-col gap-2'>
                         <label className='text-[20px] leading-7' htmlFor='nameField'>Nome</label>
                         <Input variant={"secondary"} placeholder='Seu nome' className='w-full' id='nameField' value={register.name} onChange={(event) => setRegister((lastState) => ({ ...lastState, name: event.target.value }))} />

@@ -42,6 +42,8 @@ import type { SignupPayload } from "@/actions/authentication";
 
 import { eraseCookie } from "@/actions/cookie";
 import { endCurrentSession } from "@/actions/sessions";
+import { readActiveProfile, writeActiveProfile } from "@/lib/activeProfile";
+import type { LoggedUser } from "@/types/User";
 
 
 export interface AuthInterface {
@@ -71,6 +73,15 @@ export interface AuthInterface {
     cleanSession: () => void;
 
     updaInternalDataState: (data: any) => any;
+
+    /**
+     * Perfil associado que a conta esta a gerir (Empresa, Festival...).
+     * null = a propria conta. O `user` continua a ser sempre a conta.
+     */
+    activeProfile: LoggedUser | null;
+
+    /** Passa a gerir um perfil associado, ou volta a conta com null. */
+    switchProfile: (profile: LoggedUser | null) => void;
 }
 
 
@@ -88,6 +99,8 @@ export const AuthContext = createContext<AuthInterface>({
     updateLoggedUserData: () => { },
     cleanSession: () => { },
     updaInternalDataState: () => { },
+    activeProfile: null,
+    switchProfile: () => { },
 });
 
 
@@ -98,6 +111,7 @@ export const AuthProvider = ({
 }) => {
     const router = useRouter();
     const [user, setUser] = useState<any>(null);
+    const [activeProfile, setActiveProfile] = useState<LoggedUser | null>(null);
     const [loading, setLoading] = useState(true);
 
 
@@ -115,6 +129,7 @@ export const AuthProvider = ({
                         : storedUser;
 
                 setUser(parsedUser);
+                setActiveProfile(readActiveProfile());
             }
         } catch (error) {
             console.error(
@@ -134,6 +149,8 @@ export const AuthProvider = ({
      */
     const cleanSession = useCallback(() => {
         setUser(null);
+        setActiveProfile(null);
+        writeActiveProfile(null);
 
         removeSomeCookie(null, AUTH_TOKEN);
         eraseCookie(AUTH_TOKEN);
@@ -228,6 +245,10 @@ export const AuthProvider = ({
             setUser(profileData);
 
             if (token) {
+                // Sessao nova: comeca sempre na propria conta.
+                setActiveProfile(null);
+                writeActiveProfile(null);
+
                 setSomeCookie(
                     AUTH_TOKEN,
                     token
@@ -245,6 +266,19 @@ export const AuthProvider = ({
             );
 
             return data.message;
+        },
+        []
+    );
+
+
+    /**
+     * Troca o perfil que a conta esta a gerir. Tambem serve para guardar a
+     * versao mais recente do perfil activo depois de uma gravacao.
+     */
+    const switchProfile = useCallback(
+        (profile: LoggedUser | null) => {
+            setActiveProfile(profile);
+            writeActiveProfile(profile);
         },
         []
     );
@@ -332,6 +366,9 @@ export const AuthProvider = ({
 
             cleanSession,
             updaInternalDataState,
+
+            activeProfile,
+            switchProfile,
         }),
         [
             user,
@@ -348,6 +385,9 @@ export const AuthProvider = ({
 
             cleanSession,
             updaInternalDataState,
+
+            activeProfile,
+            switchProfile,
         ]
     );
 

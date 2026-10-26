@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
+  ArrowLeftRight,
   ChevronDown,
   History,
   Languages,
@@ -12,6 +13,7 @@ import {
   Menu,
   User2,
   UserPlus,
+  Users,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -25,8 +27,9 @@ import CustomImage from "./CustomImage";
 import { Button } from "./ui/button";
 
 export const TopBar: React.FC = () => {
-  const { user, signOut } = useAuth();
+  const { user, signOut, activeProfile, switchProfile } = useAuth();
   const pathname = usePathname();
+  const router = useRouter();
   const { topbar, placeholders } = useSiteSettings();
 
   // Links e logótipo geridos no painel (Personalizar > Menu do topo).
@@ -39,11 +42,24 @@ export const TopBar: React.FC = () => {
 
   // `||` e nao `??`: o perfil grava imageUrl "" quando a foto esta no nivel de
   // cima (ex.: foto do Google), e uma string vazia escondia o avatar.
+  // O topo mostra o perfil que a conta esta a gerir (a propria ou um associado).
+  const displayedProfile = activeProfile ?? user;
+
   const avatarUrl =
-    user?.profileData?.imageUrl || user?.imageUrl || user?.avatarUrl;
+    displayedProfile?.profileData?.imageUrl || displayedProfile?.imageUrl || displayedProfile?.avatarUrl;
 
   const profession =
-  user?.profileData?.coreSkills?.join(" | ") ?? user?.coreSkills?.join(" | ") ?? "";
+  displayedProfile?.profileData?.coreSkills?.join(" | ") ?? displayedProfile?.coreSkills?.join(" | ") ?? "";
+
+  // Contas Empresa anteriores aos perfis associados nao os podem criar.
+  const canManageAssociatedProfiles = user?.profileData?.accountType !== "company";
+
+  const handleBackToAccount = () => {
+    setIsUserMenuOpen(false);
+    setIsMobileMenuOpen(false);
+    switchProfile(null);
+    router.push("/profile");
+  };
 
 
   useEffect(() => {
@@ -145,7 +161,7 @@ export const TopBar: React.FC = () => {
                 <CustomImage
                   src={avatarUrl}
                   fallbackSrc={placeholders.avatarUrl}
-                  alt={`Fotografia de perfil de ${user.name}`}
+                  alt={`Fotografia de perfil de ${displayedProfile.name}`}
                   height={40}
                   width={40}
                   className="h-10 w-10 shrink-0 rounded-full object-cover"
@@ -153,7 +169,7 @@ export const TopBar: React.FC = () => {
 
                 <div className="max-w-40 text-left">
                   <p className="truncate text-sm font-medium text-rede-white">
-                    {user.name}
+                    {displayedProfile.name}
                   </p>
 
                   {profession && (
@@ -176,8 +192,20 @@ export const TopBar: React.FC = () => {
                 <div
                   id="desktop-user-menu"
                   role="menu"
-                  className="absolute right-0 top-full mt-3 w-52 overflow-hidden rounded-xl border border-white/10 bg-rede-surface py-1 shadow-2xl"
+                  className="absolute right-0 top-full mt-3 w-60 overflow-hidden rounded-xl border border-white/10 bg-rede-surface py-1 shadow-2xl"
                 >
+                  {activeProfile && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleBackToAccount}
+                      className="flex w-full items-center gap-2 border-b border-white/10 px-4 py-3 text-left text-sm text-rede-yellow transition-colors hover:bg-white/5 focus-visible:bg-white/5 focus-visible:outline-none"
+                    >
+                      <ArrowLeftRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+                      <span className="truncate">Voltar a {user.name}</span>
+                    </button>
+                  )}
+
                   <Link
                     href="/profile"
                     role="menuitem"
@@ -186,6 +214,17 @@ export const TopBar: React.FC = () => {
                     <User2 aria-hidden="true" className="h-4 w-4" />
                     Perfil
                   </Link>
+
+                  {canManageAssociatedProfiles && (
+                    <Link
+                      href="/associated-profiles"
+                      role="menuitem"
+                      className="flex items-center gap-2 px-4 py-3 text-sm text-rede-white transition-colors hover:bg-white/5 focus-visible:bg-white/5 focus-visible:outline-none"
+                    >
+                      <Users aria-hidden="true" className="h-4 w-4" />
+                      Perfis Associados
+                    </Link>
+                  )}
 
                   <Link
                     href="/historico"
@@ -235,7 +274,7 @@ export const TopBar: React.FC = () => {
             <CustomImage
               src={avatarUrl}
               fallbackSrc={placeholders.avatarUrl}
-              alt={`Fotografia de perfil de ${user.name}`}
+              alt={`Fotografia de perfil de ${displayedProfile.name}`}
               height={36}
               width={36}
               className="h-9 w-9 shrink-0 rounded-full object-cover"
@@ -281,7 +320,7 @@ export const TopBar: React.FC = () => {
               <CustomImage
                 src={avatarUrl}
                 fallbackSrc={placeholders.avatarUrl}
-                alt={`Fotografia de perfil de ${user.name}`}
+                alt={`Fotografia de perfil de ${displayedProfile.name}`}
                 height={48}
                 width={48}
                 className="h-12 w-12 shrink-0 rounded-full object-cover"
@@ -289,7 +328,7 @@ export const TopBar: React.FC = () => {
 
               <div className="min-w-0">
                 <p className="truncate font-medium text-rede-white">
-                  {user.name}
+                  {displayedProfile.name}
                 </p>
 
                 {profession && (
@@ -335,6 +374,27 @@ export const TopBar: React.FC = () => {
                   <User2 aria-hidden="true" className="h-4 w-4" />
                   Ver perfil
                 </Link>
+
+                {canManageAssociatedProfiles && (
+                  <Link
+                    href="/associated-profiles"
+                    className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-rede-white px-5 py-3 text-sm font-medium text-rede-white transition-colors hover:bg-rede-white hover:text-rede-surface"
+                  >
+                    <Users aria-hidden="true" className="h-4 w-4" />
+                    Perfis Associados
+                  </Link>
+                )}
+
+                {activeProfile && (
+                  <button
+                    type="button"
+                    onClick={handleBackToAccount}
+                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-rede-yellow px-5 py-3 text-sm font-medium text-rede-yellow transition-colors hover:bg-rede-yellow hover:text-rede-surface"
+                  >
+                    <ArrowLeftRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+                    <span className="truncate">Voltar a {user.name}</span>
+                  </button>
+                )}
 
                 <Link
                   href="/historico"

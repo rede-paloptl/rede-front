@@ -88,6 +88,12 @@ export interface User {
         isVisible?: boolean;
     }
 
+    /**
+     * Perfil associado (Empresa, Festival, Instituicao): id da conta Individual
+     * que o gere. Ausente/null = e uma conta.
+     */
+    ownerId?: string | null;
+
     createdAt?: Date;
     updatedAt?: Date;
 }
@@ -107,6 +113,8 @@ export interface LoggedUser {
     isEmailConfirmed: boolean;
 
     profileData: User["profileData"];
+
+    ownerId?: string | null;
 
     createdAt?: Date;
     updatedAt?: Date;

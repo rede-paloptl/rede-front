@@ -5,16 +5,16 @@ import { Text } from "../ui/text";
 import { FormEvent, useMemo, useState } from "react";
 import Link from "next/link";
 import { Select } from "../ui/select";
-import { socialFields } from "./data";
+import { companyTypeOptions, socialFields } from "./data";
 import { getProfileCityOptions, getProfileCountryOptions, getTaxonomy, isProfileCountry } from "@/lib/taxonomy";
 import { Tag } from "../ui/tag";
 import { X } from "lucide-react";
 import { SocialNetwork } from "@/types/Profile";
-import { User } from "@/types/User";
+import { LoggedUser, User } from "@/types/User";
 import { customBlur } from "@/app/fonts";
 import { Heading } from "../ui/heading";
 import { useAuth } from "@/hooks/useAuth";
-import { updateLoggedUser } from "@/actions/users";
+import { updateAssociatedProfile, updateLoggedUser } from "@/actions/users";
 import { useRouter } from "next/navigation";
 
 type ProfileData = User["profileData"];
@@ -192,10 +192,11 @@ const isMiniStepComplete = (key: MiniStepKey, register: User): boolean => {
 };
 export const OnBoarding: React.FC = () => {
     const router = useRouter();
-    const { user, updateLoggedUserData, expireSession } = useAuth();
+    const { user, updateLoggedUserData, expireSession, activeProfile, switchProfile } = useAuth();
+    // Um perfil associado acabado de criar completa-se aqui, com os passos de entidade.
+    const [register, setRegister] = useState<User>(() => buildRegisterFromUser(activeProfile ?? user));
     const [isLoading, setLoading] = useState(false);
     const [message, setMessage] = useState("");
-    const [register, setRegister] = useState<User>(() => buildRegisterFromUser(user));
     const [selectedServices, setSelectedServices] = useState<string[]>(() => register.profileData.services);
     const [miniStepIndex, setMiniStepIndex] = useState(0);
     const miniSteps = useMemo(() => getMiniSteps(register.profileData.accountType), [register.profileData.accountType]);
@@ -297,9 +298,9 @@ export const OnBoarding: React.FC = () => {
 
         setLoading(true);
 
-        const response = await updateLoggedUser({
-            profileData,
-        });
+        const response = activeProfile
+            ? await updateAssociatedProfile(activeProfile.id, { profileData })
+            : await updateLoggedUser({ profileData });
 
         if (response.unauthorized) {
             expireSession(response.message);
@@ -313,7 +314,11 @@ export const OnBoarding: React.FC = () => {
         }
 
         if (response.data?.user) {
-            updateLoggedUserData(response.data.user);
+            if (activeProfile) {
+                switchProfile(response.data.user as LoggedUser);
+            } else {
+                updateLoggedUserData(response.data.user);
+            }
             router.push("/profile");
             return;
         }
@@ -501,13 +506,17 @@ export const OnBoarding: React.FC = () => {
         <div className="w-md max-w-[calc(100vw-32px)] bg-rede-surface p-6">
             <div className="w-full h-auto flex flex-col items-center gap-4">
                 <Heading className={`text-rede-white ${customBlur.className} text-[48px] leading-14`}>Preencher Perfil</Heading>
-                <Text className="text-[14px] leading-5 font-medium">Crie sua conta na REDE PALOP+TL</Text>
+                <Text className="text-[14px] leading-5 font-medium">
+                    {activeProfile ? `Complete os dados de ${activeProfile.name}` : "Crie sua conta na REDE PALOP+TL"}
+                </Text>
                 <div className='w-full grid grid-cols-2 gap-3 mt-2'>
                     <div className={`h-2 rounded-full 'bg-rede-white/20`} key={"fjfdsckv"} />
                     <div className={`h-2 rounded-full bg-rede-yellow`} key={"fjfddckv"} />
                 </div>
                 <Text className="text-[14px] leading-5 font-bold text-rede-yellow">
-                    Passo 2 de 2: {register.profileData.accountType === 'individual' ? 'Perfil Individual' : 'Perfil Empresa'}
+                    Passo 2 de 2: {register.profileData.accountType === 'individual'
+                        ? 'Perfil Individual'
+                        : `Perfil ${companyTypeOptions.find((option) => option.value === register.profileData.companyType)?.label ?? 'Empresa'}`}
                 </Text>
             </div>
             <form className='w-full h-auto mt-6' onSubmit={handleSubmit}>
