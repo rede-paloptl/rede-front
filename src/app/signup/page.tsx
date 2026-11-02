@@ -27,9 +27,7 @@ const InformationBox: React.FC = () => {
 export default function SignupPage() {
     return (
         <GuestOnly>
-            {/* O scroll fica neste contentor, com o espaço da barra reservado dos dois lados:
-                ao trocar o tipo de perfil o form cresce, mas não salta nem sai do centro. */}
-            <AuthBackground variant="signup" className="w-full h-dvh flex justify-center items-start overflow-y-auto [scrollbar-gutter:stable_both-edges] pt-28 pb-10">
+            <AuthBackground variant="signup">
                 <Signup />
                 {/* <InformationBox /> */}
             </AuthBackground>

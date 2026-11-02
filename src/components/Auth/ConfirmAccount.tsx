@@ -57,7 +57,7 @@ export const ConfirmAccount: React.FC<{ token: string }> = ({ token }) => {
                     {tokenRejectedMessage || "Este link de confirmação não é válido."}
                 </Text>
                 <Text className='text-[14px] leading-5 text-center'>
-                    Indique o email da sua conta para receber um novo link de confirmação.
+                    Indique o email da sua conta para receber um novo link de confirmação. Se recebeu o link por WhatsApp, peça um novo à equipa da REDE.
                 </Text>
                 <ResendConfirmation />
             </div>

@@ -33,7 +33,7 @@ import {
  * /associated-profiles.
  */
 
-type OnboardingUser = Partial<Omit<User, "profileData">> & { profileData?: Partial<ProfileData> | null };
+type OnboardingUser = Partial<Omit<User, "profileData">> & { profileData?: Partial<ProfileData> | null; phone?: string | null };
 type MiniStepKey = "identity" | "contact" | "association" | "social";
 type MiniStep = {
     key: MiniStepKey;
@@ -75,6 +75,8 @@ const buildRegisterFromUser = (user?: OnboardingUser | null): User => {
         ...toTaxonomyIds(userProfileData),
         accountType: 'individual',
         birthDate: formatDateField(userProfileData.birthDate),
+        // Conta por WhatsApp: o numero confirmado ja serve de contacto.
+        professionalPhone: userProfileData.professionalPhone || user.phone || "",
     };
 
     return {
@@ -115,6 +117,9 @@ const miniSteps: MiniStep[] = [
 // sociais sao opcionais. Campos que so aparecem com "Sim" so contam nesse caso.
 const isMiniStepComplete = (key: MiniStepKey, register: User): boolean => {
     const profileData = register.profileData;
+    // Conta por WhatsApp (sem email): o email profissional e opcional, mas tem de ser valido se vier.
+    const isEmailOk = isValidEmail(profileData.professionalEmail)
+        || (!register.email && !hasText(profileData.professionalEmail));
 
     switch (key) {
         case "identity":
@@ -122,7 +127,7 @@ const isMiniStepComplete = (key: MiniStepKey, register: User): boolean => {
         case "contact":
             return isProfileCountry(profileData.country)
                 && Boolean(profileData.city)
-                && isValidEmail(profileData.professionalEmail)
+                && isEmailOk
                 && hasText(profileData.professionalPhone);
         case "association":
             return !profileData.associatedWithCompany?.status || hasText(profileData.associatedWithCompany.companyName);
@@ -282,6 +287,7 @@ export const OnBoarding: React.FC = () => {
                 return (
                     <ContactFields
                         profileData={register.profileData}
+                        isEmailOptional={!register.email}
                         onCountryChange={updateCountry}
                         onFieldChange={(key, value) => updateProfileData(key, value)}
                     />
@@ -299,13 +305,6 @@ export const OnBoarding: React.FC = () => {
             <div className="w-full h-auto flex flex-col items-center gap-4">
                 <Heading className={`text-rede-white ${customBlur.className} text-[48px] leading-14`}>Preencher Perfil</Heading>
                 <Text className="text-[14px] leading-5 font-medium">Crie sua conta na REDE PALOP+TL</Text>
-                <div className='w-full grid grid-cols-2 gap-3 mt-2'>
-                    <div className={`h-2 rounded-full 'bg-rede-white/20`} key={"fjfdsckv"} />
-                    <div className={`h-2 rounded-full bg-rede-yellow`} key={"fjfddckv"} />
-                </div>
-                <Text className="text-[14px] leading-5 font-bold text-rede-yellow">
-                    Passo 2 de 2: Perfil Individual
-                </Text>
             </div>
             <form className='w-full h-auto mt-6' onSubmit={handleSubmit}>
                 <div className='w-full flex flex-col gap-5'>

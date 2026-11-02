@@ -72,11 +72,12 @@ export const toTaxonomyIds = (profileData: Partial<ProfileData>) => {
 
 type ContactFieldsProps = {
     profileData: Pick<ProfileData, "country" | "city" | "professionalEmail" | "professionalPhone">;
+    isEmailOptional?: boolean;
     onCountryChange: (value: string) => void;
     onFieldChange: (key: "city" | "professionalEmail" | "professionalPhone", value: string) => void;
 };
 
-export const ContactFields: React.FC<ContactFieldsProps> = ({ profileData, onCountryChange, onFieldChange }) => {
+export const ContactFields: React.FC<ContactFieldsProps> = ({ profileData, isEmailOptional, onCountryChange, onFieldChange }) => {
     // Os da lista e, no fim, "Outro"; as cidades terminam em "Outra".
     const countryOptions = getProfileCountryOptions();
     // Todas as cidades do país, em qualquer província.
@@ -95,7 +96,7 @@ export const ContactFields: React.FC<ContactFieldsProps> = ({ profileData, onCou
                 </div>
             </div>
             <div className={fieldGroupClassName}>
-                <label className={labelClassName} htmlFor='professionalEmailField'>Email Profissional</label>
+                <label className={labelClassName} htmlFor='professionalEmailField'>Email Profissional{isEmailOptional && " (opcional)"}</label>
                 <Input variant={"secondary"} type='email' placeholder='profissional@email.com' id='professionalEmailField' value={profileData.professionalEmail} onChange={(event) => onFieldChange("professionalEmail", event.target.value)} />
             </div>
             <div className={fieldGroupClassName}>

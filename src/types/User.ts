@@ -116,6 +116,10 @@ export interface LoggedUser {
 
     ownerId?: string | null;
 
+    /** Conta criada por WhatsApp: numero E.164, sem email. */
+    phone?: string | null;
+    phoneVerified?: boolean;
+
     createdAt?: Date;
     updatedAt?: Date;
 }
