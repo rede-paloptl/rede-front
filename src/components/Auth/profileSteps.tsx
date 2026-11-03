@@ -3,7 +3,8 @@
 import { Input } from "../ui/Input";
 import { Select } from "../ui/select";
 import { socialFields } from "./data";
-import { getProfileCityOptions, getProfileCountryOptions, getTaxonomy } from "@/lib/taxonomy";
+import { getProfileCityOptions, getTaxonomy } from "@/lib/taxonomy";
+import { CountryField } from "./CountryField";
 import { SocialNetwork } from "@/types/Profile";
 import { User } from "@/types/User";
 
@@ -78,8 +79,7 @@ type ContactFieldsProps = {
 };
 
 export const ContactFields: React.FC<ContactFieldsProps> = ({ profileData, isEmailOptional, onCountryChange, onFieldChange }) => {
-    // Os da lista e, no fim, "Outro"; as cidades terminam em "Outra".
-    const countryOptions = getProfileCountryOptions();
+    // As cidades terminam em "Outra".
     // Todas as cidades do país, em qualquer província.
     const cityOptions = getProfileCityOptions(profileData.country);
 
@@ -88,7 +88,7 @@ export const ContactFields: React.FC<ContactFieldsProps> = ({ profileData, isEma
             <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
                 <div className={fieldGroupClassName}>
                     <label className={labelClassName}>País</label>
-                    <Select variant={"secondary"} options={countryOptions.map(({ label, value }) => ({ label, value }))} value={profileData.country} onChange={onCountryChange} placeholder='Selecione o país' />
+                    <CountryField variant={"secondary"} value={profileData.country} onChange={onCountryChange} placeholder='Selecione o país' />
                 </div>
                 <div className={fieldGroupClassName}>
                     <label className={labelClassName}>Cidade</label>

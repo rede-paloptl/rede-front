@@ -29,7 +29,7 @@ export type FilmFormData = {
   year: string;
   duration: string;
   countries: string[];
-  format: string;
+  formats: string[];
   genre: string;
   themes: string[];
   roles: string[];
@@ -42,7 +42,7 @@ const EMPTY_FORM: FilmFormData = {
   year: "",
   duration: "",
   countries: [],
-  format: "",
+  formats: [],
   genre: "",
   themes: [],
   roles: [],
@@ -54,21 +54,20 @@ const EMPTY_FORM: FilmFormData = {
 // limite vive aqui e e aplicado tanto ao adicionar como ao normalizar.
 const MAX_ROLES = 3;
 
-// Paises fora da lista (a lista so tem os PALOP+TL). Os filmes aceitam valores
-// fora das listas, que ficam gravados e aparecem tal e qual.
+// Uma obra pode ter mais do que um formato, ate este limite.
+const MAX_FORMATS = 2;
+
+// Paises fora da lista (a lista so tem os PALOP+TL): "Outros" abre um campo para
+// escrever o pais, que fica gravado como texto e pode ser corrigido no painel.
 const OTHER_COUNTRY = { label: "Outros", value: "Outros" };
 
-type RequiredField = Extract<keyof FilmFormData, "title" | "year" | "duration" | "format" | "genre">;
+type RequiredField = Extract<keyof FilmFormData, "title" | "year" | "duration" | "genre">;
+
+const REQUIRED_FIELDS: RequiredField[] = ["title", "year", "duration", "genre"];
 
 // O formato so e exigido quando a lista existe: ate a API criar a lista
 // (migracao no arranque), ninguem fica impedido de gravar.
-const getRequiredFields = (): RequiredField[] => [
-  "title",
-  "year",
-  "duration",
-  "genre",
-  ...(getFilmFormatOptions().length > 0 ? (["format"] as const) : []),
-];
+const isFormatMissing = (formats: string[]) => getFilmFormatOptions().length > 0 && formats.length === 0;
 
 // Na ficcao o tema e opcional: muitas obras nao se encaixam numa tematica.
 const GENRES_WITH_OPTIONAL_THEME = ["ficcao"];
@@ -97,14 +96,14 @@ const searchableSelectProps = {
  * e separado pelo tipo do termo. Um valor fora das listas fica nos temas, onde
  * continua visivel e pode ser removido.
  */
-const splitFilmType = (type: string[] = []): Pick<FilmFormData, "format" | "genre" | "themes"> => {
+const splitFilmType = (type: string[] = []): Pick<FilmFormData, "formats" | "genre" | "themes"> => {
   const taxonomy = getTaxonomy();
-  const split: Pick<FilmFormData, "format" | "genre" | "themes"> = { format: "", genre: "", themes: [] };
+  const split: Pick<FilmFormData, "formats" | "genre" | "themes"> = { formats: [], genre: "", themes: [] };
 
   for (const value of type) {
     const term = taxonomy.find(value, filmTypeKinds);
 
-    if (term?.kind === "film-format") split.format ||= term.id;
+    if (term?.kind === "film-format") split.formats.push(term.id);
     else if (term?.kind === "film-genre") split.genre ||= term.id;
     else split.themes.push(term?.id ?? value);
   }
@@ -130,7 +129,7 @@ export const toProfileFilm = (form: FilmFormData, current?: ProfileFilm): Profil
   id: form.id ?? crypto.randomUUID(),
   title: form.title.trim(),
   director: current?.director ?? "",
-  type: uniqueValues([form.format, form.genre, ...form.themes]),
+  type: uniqueValues([...form.formats, form.genre, ...form.themes]),
   year: Number(form.year) || new Date().getFullYear(),
   countries: form.countries,
   cover: form.cover,
@@ -145,7 +144,7 @@ const toFormIds = (form: FilmFormData): FilmFormData => {
   return {
     ...form,
     countries: form.countries.map((country) => taxonomy.id(country, ["country"])),
-    format: form.format ? taxonomy.id(form.format, ["film-format"]) : "",
+    formats: form.formats.map((format) => taxonomy.id(format, ["film-format"])),
     genre: form.genre ? taxonomy.id(form.genre, ["film-genre"]) : "",
     themes: form.themes.map((theme) => taxonomy.id(theme, ["film-theme"])),
     roles: form.roles.map((role) => taxonomy.id(role, ["profile-category", "profile-subcategory"])),
@@ -158,7 +157,7 @@ const normalizeFormData = (form: FilmFormData): FilmFormData => ({
   year: form.year.trim(),
   duration: form.duration.trim(),
   countries: uniqueValues(form.countries),
-  format: form.format.trim(),
+  formats: uniqueValues(form.formats).slice(0, MAX_FORMATS),
   genre: form.genre.trim(),
   themes: uniqueValues(form.themes),
   roles: uniqueValues(form.roles).slice(0, MAX_ROLES),
@@ -223,6 +222,23 @@ export const AddFilmModal: React.FC<FilmFormModalProps> = ({
   const [form, setForm] = useState<FilmFormData>(() => toFormIds({ ...EMPTY_FORM, ...initialData }));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [otherCountry, setOtherCountry] = useState("");
+
+  const isAddingCountry = form.countries.includes(OTHER_COUNTRY.value);
+
+  // Um nome que ja esta na lista ("angola") passa a ser esse pais.
+  const withTypedCountry = (countries: string[]) =>
+    uniqueValues([
+      ...countries.filter((country) => country !== OTHER_COUNTRY.value),
+      ...(otherCountry.trim() ? [getTaxonomy().id(otherCountry.trim(), ["country"])] : []),
+    ]);
+
+  const addOtherCountry = () => {
+    if (!otherCountry.trim()) return;
+
+    update("countries", withTypedCountry(form.countries));
+    setOtherCountry("");
+  };
 
   const countryOptions = useMemo(() => [...getTaxonomy().countriesList, OTHER_COUNTRY], []);
 
@@ -233,18 +249,21 @@ export const AddFilmModal: React.FC<FilmFormModalProps> = ({
   const update = <K extends keyof FilmFormData>(key: K, value: FilmFormData[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
 
-  const removeFrom = (key: "countries" | "themes" | "roles", value: string) =>
+  const removeFrom = (key: "countries" | "formats" | "themes" | "roles", value: string) =>
     setForm((prev) => ({ ...prev, [key]: prev[key].filter((item) => item !== value) }));
 
   const handleSubmit = async () => {
     setError("");
     const payload = normalizeFormData({
       ...form,
+      // Um pais escrito e nao adicionado tambem conta; "Outros" sozinho nao diz qual e.
+      countries: withTypedCountry(form.countries),
       cover: form.cover || defaultCover || "",
     });
 
     if (
-      getRequiredFields().some((field) => !payload[field]) ||
+      REQUIRED_FIELDS.some((field) => !payload[field]) ||
+      isFormatMissing(payload.formats) ||
       payload.countries.length === 0 ||
       (isThemeRequired(payload.genre) && payload.themes.length === 0)
     ) {
@@ -325,7 +344,10 @@ export const AddFilmModal: React.FC<FilmFormModalProps> = ({
 
         <div className="flex flex-col gap-2">
           <FieldLabel>Países</FieldLabel>
-          <SelectedTags values={form.countries} onRemove={(country) => removeFrom("countries", country)} />
+          <SelectedTags
+            values={form.countries.filter((country) => country !== OTHER_COUNTRY.value)}
+            onRemove={(country) => removeFrom("countries", country)}
+          />
           <InputSelectMultiple
             {...searchableSelectProps}
             placeholder="Pesquisar e adicionar país"
@@ -333,18 +355,41 @@ export const AddFilmModal: React.FC<FilmFormModalProps> = ({
             value={form.countries}
             onChange={(countries) => update("countries", countries)}
           />
+          {isAddingCountry && (
+            <div className="flex gap-2">
+              <Input
+                variant="secondary"
+                className="w-full"
+                placeholder="Escreva o nome do país"
+                aria-label="Nome do país"
+                maxLength={60}
+                value={otherCountry}
+                onChange={(e) => setOtherCountry(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addOtherCountry();
+                  }
+                }}
+              />
+              <Button variant="secondary" disabled={!otherCountry.trim()} onClick={addOtherCountry}>
+                Adicionar
+              </Button>
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-2">
           <div className="flex flex-col gap-2">
-            <FieldLabel>Formato</FieldLabel>
-            <InputSelect
+            <FieldLabel hint={`(até ${MAX_FORMATS})`}>Formato</FieldLabel>
+            <SelectedTags values={form.formats} onRemove={(format) => removeFrom("formats", format)} />
+            <InputSelectMultiple
               {...searchableSelectProps}
-              allowFreeText={false}
               placeholder="Pesquisar formato"
               options={getFilmFormatOptions()}
-              value={form.format}
-              onChange={(value) => update("format", value)}
+              value={form.formats}
+              max={MAX_FORMATS}
+              onChange={(formats) => update("formats", formats)}
             />
           </div>
           <div className="flex flex-col gap-2">

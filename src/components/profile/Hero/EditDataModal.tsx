@@ -6,7 +6,8 @@ import { User } from "@/types/User"
 import { SocialNetwork } from "@/types/Profile"
 import { customBlur } from "@/app/fonts"
 import { socialFields } from "@/components/Auth/data"
-import { getProfileCityOptions, getProfileCountryOptions, getTaxonomy, isProfileCountry } from "@/lib/taxonomy"
+import { getProfileCityOptions, getTaxonomy, isProfileCountry } from "@/lib/taxonomy"
+import { CountryField } from "@/components/Auth/CountryField";
 import { getCoreSkillOptions, getSkillOptions, toSkillId, toSkillLabel } from "../Bio/SectionEditSkills"
 import { Button } from "@/components/ui/button"
 import { Heading } from "@/components/ui/heading"
@@ -195,7 +196,6 @@ const EditDataForm: React.FC<EditDataModalProps> = ({ profile, profileData, isSa
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitError, setSubmitError] = useState("");
 
-  const countryOptions = getProfileCountryOptions();
   const serviceOptions = getTaxonomy().services;
 
   // Todas as cidades do pais, em qualquer provincia. Uma cidade gravada que
@@ -340,9 +340,8 @@ const EditDataForm: React.FC<EditDataModalProps> = ({ profile, profileData, isSa
         <SectionTitle>Localização e contacto</SectionTitle>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="País" error={errors.country}>
-            <Select
+            <CountryField
               variant="secondary"
-              options={countryOptions}
               value={values.country}
               placeholder="Selecione o país"
               disabled={isSaving}
