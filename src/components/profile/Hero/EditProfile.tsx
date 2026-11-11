@@ -19,6 +19,7 @@ import Facebook from "@/icons/Facebook"
 import Instagram from "@/icons/Instagram"
 import Linkedin from "@/icons/Linkedin"
 import { useSiteSettings } from "@/components/contexts/SiteSettingsContext";
+import { profileImagePlaceholder } from "@/lib/profilePlaceholder";
 
 type ProfileData = User["profileData"];
 
@@ -226,7 +227,7 @@ export const EditProfile: React.FC<EditProfileType> = ({
         <Image
           width={212}
           height={212}
-          src={profileData.imageUrl || profile?.imageUrl || placeholders.profileImageUrl}
+          src={profileData.imageUrl || profile?.imageUrl || profileImagePlaceholder(profileData, placeholders.profileImageUrl)}
           alt={profile?.name || 'Perfil'}
           className='w-full h-full object-cover'
         />

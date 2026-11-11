@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" fill="#DCDDDE"/>
+  <!-- Edificio institucional: frontao, colunas e degraus. -->
+  <g fill="#BDBEC0">
+    <polygon points="256,104 432,208 80,208"/>
+    <rect x="96" y="220" width="320" height="28"/>
+    <rect x="112" y="260" width="40" height="124"/>
+    <rect x="194" y="260" width="40" height="124"/>
+    <rect x="278" y="260" width="40" height="124"/>
+    <rect x="360" y="260" width="40" height="124"/>
+    <rect x="88" y="396" width="336" height="28"/>
+    <rect x="64" y="432" width="384" height="28"/>
+  </g>
+  <circle cx="256" cy="170" r="16" fill="#DCDDDE"/>
+</svg>

@@ -13,6 +13,7 @@ import { getTaxonomy } from "@/lib/taxonomy"
 import { toSkillLabel } from "../Bio/SectionEditSkills"
 import { EditDataModal } from "./EditDataModal"
 import { useSiteSettings } from "@/components/contexts/SiteSettingsContext";
+import { profileImagePlaceholder } from "@/lib/profilePlaceholder";
 
 type ProfileData = User["profileData"];
 
@@ -118,7 +119,7 @@ export const ShowProfile: React.FC<ShowProfileType> = ({
             </Button>
           </div>
         )}
-        <Image width={212} height={212} src={profileData.imageUrl || profile?.imageUrl || placeholders.profileImageUrl} alt={displayName} className='w-full h-full object-cover' />
+        <Image width={212} height={212} src={profileData.imageUrl || profile?.imageUrl || profileImagePlaceholder(profileData, placeholders.profileImageUrl)} alt={displayName} className='w-full h-full object-cover' />
       </div>
       <div className='flex w-full min-w-0 flex-col items-center lg:items-start'>
         <div className='flex max-w-full items-center gap-3 lg:items-start lg:gap-4'>

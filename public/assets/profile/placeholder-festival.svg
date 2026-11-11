@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" fill="#DCDDDE"/>
+  <!-- Claquete: corpo + ripa de cima aberta. -->
+  <rect x="96" y="240" width="320" height="184" rx="12" fill="#BDBEC0"/>
+  <g transform="rotate(-14 96 232)">
+    <rect x="96" y="176" width="320" height="52" rx="8" fill="#BDBEC0"/>
+    <g fill="#DCDDDE">
+      <polygon points="136,176 168,176 144,228 112,228"/>
+      <polygon points="208,176 240,176 216,228 184,228"/>
+      <polygon points="280,176 312,176 288,228 256,228"/>
+      <polygon points="352,176 384,176 360,228 328,228"/>
+    </g>
+  </g>
+  <g fill="#DCDDDE">
+    <rect x="128" y="288" width="256" height="12" rx="6"/>
+    <rect x="128" y="328" width="256" height="12" rx="6"/>
+    <rect x="128" y="368" width="160" height="12" rx="6"/>
+  </g>
+</svg>

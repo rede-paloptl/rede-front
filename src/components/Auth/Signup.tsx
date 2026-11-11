@@ -473,9 +473,9 @@ export const Signup: React.FC = () => {
                         />
                         <Text id='termsAgreementText' as='div' className='text-[14px] leading-5 font-medium'>
                             <label htmlFor='acceptedTermsField' className='cursor-pointer'>Aceito</label>&nbsp;
-                            <Link href={termsHref} target='_blank' className='text-rede-yellow'>Termos de Uso</Link>
+                            <Link href={termsHref} target='_blank' className='text-rede-yellow'>Termos de utilização</Link>
                             &nbsp;e&nbsp;
-                            <Link href={privacyHref} target='_blank' className='text-rede-yellow'>Política de Privacidade</Link>
+                            <Link href={privacyHref} target='_blank' className='text-rede-yellow'>Política de privacidade</Link>
                         </Text>
                     </div>
 
