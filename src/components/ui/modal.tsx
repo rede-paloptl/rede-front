@@ -1,6 +1,7 @@
 "use client";
 
 import { ReactNode, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
@@ -47,12 +48,14 @@ export const Modal: React.FC<ModalProps> = ({
     };
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
+  // Portal para o body: dentro da página o modal ficava preso no contexto de
+  // empilhamento do pai (ex.: o Hero tem z-10) e a TopBar (z-50) ficava por cima.
+  return createPortal(
     <div
       className={cn(
-        "fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-6",
+        "fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-6",
         className
       )}
       onClick={closeOnBackdropClick ? onClose : undefined}
@@ -73,6 +76,7 @@ export const Modal: React.FC<ModalProps> = ({
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
