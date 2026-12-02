@@ -32,6 +32,8 @@ export type UpdateUserResponseType = {
   error?: string;
   message?: string;
   unauthorized?: boolean;
+  /** Campos que a API recusou (ex.: "profileData.professionalEmail"). */
+  invalidFields?: string[];
   data?: {
     user?: User;
   };
@@ -66,6 +68,7 @@ type ApiError = {
     data?: {
       error?: string;
       message?: string;
+      details?: { field?: string }[];
     };
   };
 };
@@ -197,6 +200,7 @@ export const updateLoggedUser = async (
         apiError.response?.data?.message ||
         "Não foi possível atualizar os dados.",
       unauthorized: isUnauthorized(apiError),
+      invalidFields: apiError.response?.data?.details?.flatMap((detail) => detail.field ?? []),
     };
   }
 };

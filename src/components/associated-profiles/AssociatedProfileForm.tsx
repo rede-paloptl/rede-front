@@ -9,7 +9,6 @@ import {
   ContactFields,
   fieldGroupClassName,
   hasText,
-  isValidEmail,
   labelClassName,
   sanitizeProfileData,
   SocialFields,
@@ -21,6 +20,7 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/select";
 import { Tag } from "@/components/ui/tag";
 import { Text } from "@/components/ui/text";
+import { areSocialLinksValid, isValidDate, isValidEmail } from "@/lib/profileValidation";
 import { getTaxonomy, isProfileCountry } from "@/lib/taxonomy";
 import type { SocialNetwork } from "@/types/Profile";
 import type { CompanyType } from "@/types/User";
@@ -70,7 +70,7 @@ const emptyEntity: EntityData = {
 const isStepComplete = (key: StepKey, entity: EntityData): boolean => {
   switch (key) {
     case "identity":
-      return entity.commercialName.trim().length >= 2 && Boolean(entity.creationDate);
+      return entity.commercialName.trim().length >= 2 && isValidDate(entity.creationDate);
     case "contact":
       return isProfileCountry(entity.country)
         && Boolean(entity.city)
@@ -80,7 +80,7 @@ const isStepComplete = (key: StepKey, entity: EntityData): boolean => {
       return (entity.services.length > 0 || hasText(entity.otherService))
         && (!entity.rentsEquipment?.status || hasText(entity.rentsEquipment.equipmentName));
     case "social":
-      return true;
+      return areSocialLinksValid(entity.socialLinks);
   }
 };
 
@@ -143,7 +143,7 @@ export const AssociatedProfileForm: React.FC<AssociatedProfileFormProps> = ({
 
     if (firstIncomplete !== -1) {
       setStepIndex(firstIncomplete);
-      setMessage("Preencha os campos obrigatórios deste passo.");
+      setMessage("Preencha ou corrija os campos deste passo.");
       return;
     }
 

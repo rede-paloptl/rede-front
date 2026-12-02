@@ -1,11 +1,14 @@
 "use client"
 
+import { useState } from "react";
+
 import { Input } from "../ui/Input";
 import { Select } from "../ui/select";
 import { socialFields } from "./data";
 import { getProfileCityOptions, getTaxonomy } from "@/lib/taxonomy";
 import { CountryField } from "./CountryField";
 import { PhoneField } from "@/components/ui/phone-input";
+import { isValidEmail, isValidSocialLink, toSocialUrl } from "@/lib/profileValidation";
 import { SocialNetwork } from "@/types/Profile";
 import { User } from "@/types/User";
 
@@ -21,7 +24,6 @@ export const fieldGroupClassName = "flex flex-col gap-2";
 export const labelClassName = "text-[16px] leading-6 font-medium";
 
 export const hasText = (value?: string) => Boolean(value?.trim());
-export const isValidEmail = (value?: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value?.trim() ?? "");
 
 export const formatDateField = (value?: string | Date) => {
     if (!value) return "";
@@ -33,24 +35,14 @@ export const formatDateField = (value?: string | Date) => {
     return String(value).slice(0, 10);
 };
 
-const isValidUrl = (value: string) => {
-    try {
-        new URL(value);
-        return true;
-    } catch {
-        return false;
-    }
-};
-
-/** Só seguem as redes com um URL válido; sem nenhuma, o campo nem vai. */
+/** Redes com o endereço completo ("@nome" incluído); sem nenhuma, o campo nem vai. */
 export const sanitizeProfileData = <T extends Partial<ProfileData>>(profileData: T): T => {
     const socialLinks = Object.entries(profileData.socialLinks ?? {}).reduce<NonNullable<ProfileData["socialLinks"]>>(
         (links, [key, value]) => {
-            const trimmedValue = String(value ?? "").trim();
+            const network = key as SocialNetwork;
+            const link = toSocialUrl(network, String(value ?? ""));
 
-            if (trimmedValue && isValidUrl(trimmedValue)) {
-                links[key as SocialNetwork] = trimmedValue;
-            }
+            if (link && isValidSocialLink(network, link)) links[network] = link;
 
             return links;
         },
@@ -59,9 +51,15 @@ export const sanitizeProfileData = <T extends Partial<ProfileData>>(profileData:
 
     return {
         ...profileData,
+        ...(profileData.professionalEmail ? { professionalEmail: profileData.professionalEmail.trim() } : {}),
         socialLinks: Object.keys(socialLinks).length > 0 ? socialLinks : undefined,
     };
 };
+
+/** Mensagem por baixo de um campo que não está válido. */
+export const FieldError: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+    <p role='alert' className='text-[12px] leading-4 text-rede-red'>{children}</p>
+);
 
 /** País e cidade usam os ids das listas geridas no painel (Configurações). */
 export const toTaxonomyIds = (profileData: Partial<ProfileData>) => {
@@ -83,6 +81,9 @@ export const ContactFields: React.FC<ContactFieldsProps> = ({ profileData, isEma
     // As cidades terminam em "Outra".
     // Todas as cidades do país, em qualquer província.
     const cityOptions = getProfileCityOptions(profileData.country);
+    // O erro só aparece depois de a pessoa sair do campo.
+    const [isEmailTouched, setIsEmailTouched] = useState(false);
+    const isEmailInvalid = isEmailTouched && hasText(profileData.professionalEmail) && !isValidEmail(profileData.professionalEmail);
 
     return (
         <div className='grid grid-cols-1 gap-4'>
@@ -98,7 +99,8 @@ export const ContactFields: React.FC<ContactFieldsProps> = ({ profileData, isEma
             </div>
             <div className={fieldGroupClassName}>
                 <label className={labelClassName} htmlFor='professionalEmailField'>Email Profissional{isEmailOptional && " (opcional)"}</label>
-                <Input variant={"secondary"} type='email' placeholder='profissional@email.com' id='professionalEmailField' value={profileData.professionalEmail} onChange={(event) => onFieldChange("professionalEmail", event.target.value)} />
+                <Input variant={"secondary"} type='email' placeholder='profissional@email.com' id='professionalEmailField' value={profileData.professionalEmail} onChange={(event) => onFieldChange("professionalEmail", event.target.value)} onBlur={() => setIsEmailTouched(true)} />
+                {isEmailInvalid && <FieldError>Indique um único email, sem acentos (ex.: nome@email.com).</FieldError>}
             </div>
             <div className={fieldGroupClassName}>
                 <label className={labelClassName} htmlFor='professionalPhoneField'>Telefone profissional / WhatsApp</label>
@@ -113,23 +115,31 @@ type SocialFieldsProps = {
     onChange: (key: SocialNetwork, value: string) => void;
 };
 
-export const SocialFields: React.FC<SocialFieldsProps> = ({ socialLinks, onChange }) => (
-    <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-        {socialFields.map((field) => (
-            <div className={fieldGroupClassName} key={field.key}>
-                <label className={labelClassName} htmlFor={`${field.key}Field`}>{field.label}</label>
-                <Input
-                    variant={"secondary"}
-                    placeholder={field.placeholder}
-                    className='w-full'
-                    id={`${field.key}Field`}
-                    value={socialLinks?.[field.key] ?? ''}
-                    onChange={(event) => onChange(field.key, event.target.value)}
-                />
-            </div>
-        ))}
-    </div>
-);
+export const SocialFields: React.FC<SocialFieldsProps> = ({ socialLinks, onChange }) => {
+    const [touched, setTouched] = useState<Partial<Record<SocialNetwork, boolean>>>({});
+
+    return (
+        <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+            {socialFields.map((field) => (
+                <div className={fieldGroupClassName} key={field.key}>
+                    <label className={labelClassName} htmlFor={`${field.key}Field`}>{field.label}</label>
+                    <Input
+                        variant={"secondary"}
+                        placeholder={field.placeholder}
+                        className='w-full'
+                        id={`${field.key}Field`}
+                        value={socialLinks?.[field.key] ?? ''}
+                        onChange={(event) => onChange(field.key, event.target.value)}
+                        onBlur={() => setTouched((current) => ({ ...current, [field.key]: true }))}
+                    />
+                    {touched[field.key] && !isValidSocialLink(field.key, socialLinks?.[field.key]) && (
+                        <FieldError>Indique um endereço válido para {field.label}.</FieldError>
+                    )}
+                </div>
+            ))}
+        </div>
+    );
+};
 
 type StepHeaderProps = {
     steps: { key: string; title: string; description: string }[];

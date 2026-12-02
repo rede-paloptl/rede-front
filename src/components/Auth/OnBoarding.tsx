@@ -5,7 +5,9 @@ import { Text } from "../ui/text";
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { Select } from "../ui/select";
+import { areSocialLinksValid, isValidDate, isValidEmail } from "@/lib/profileValidation";
 import { isProfileCountry } from "@/lib/taxonomy";
+import { socialFields } from "./data";
 import { SocialNetwork } from "@/types/Profile";
 import { User } from "@/types/User";
 import { customBlur } from "@/app/fonts";
@@ -15,10 +17,10 @@ import { updateLoggedUser } from "@/actions/users";
 import { useRouter } from "next/navigation";
 import {
     ContactFields,
+    FieldError,
     fieldGroupClassName,
     formatDateField,
     hasText,
-    isValidEmail,
     labelClassName,
     ProfileData,
     sanitizeProfileData,
@@ -114,7 +116,7 @@ const miniSteps: MiniStep[] = [
 ];
 
 // Cada mini-step so deixa avancar com os seus campos preenchidos; as redes
-// sociais sao opcionais. Campos que so aparecem com "Sim" so contam nesse caso.
+// sociais sao opcionais, mas tem de ser validas. Campos que so aparecem com "Sim" so contam nesse caso.
 const isMiniStepComplete = (key: MiniStepKey, register: User): boolean => {
     const profileData = register.profileData;
     // Conta por WhatsApp (sem email): o email profissional e opcional, mas tem de ser valido se vier.
@@ -123,7 +125,7 @@ const isMiniStepComplete = (key: MiniStepKey, register: User): boolean => {
 
     switch (key) {
         case "identity":
-            return hasText(register.name) && hasText(profileData.artisticName) && Boolean(profileData.birthDate);
+            return hasText(register.name) && hasText(profileData.artisticName) && isValidDate(profileData.birthDate);
         case "contact":
             return isProfileCountry(profileData.country)
                 && Boolean(profileData.city)
@@ -132,8 +134,26 @@ const isMiniStepComplete = (key: MiniStepKey, register: User): boolean => {
         case "association":
             return !profileData.associatedWithCompany?.status || hasText(profileData.associatedWithCompany.companyName);
         case "social":
-            return true;
+            return areSocialLinksValid(profileData.socialLinks);
     }
+};
+// Onde esta cada campo que a API pode recusar, para a mensagem o nomear.
+const apiFields: Record<string, { label: string; step: MiniStepKey }> = {
+    artisticName: { label: "Nome Artistico", step: "identity" },
+    birthDate: { label: "Data de Nascimento", step: "identity" },
+    country: { label: "País", step: "contact" },
+    city: { label: "Cidade", step: "contact" },
+    professionalEmail: { label: "Email Profissional", step: "contact" },
+    professionalPhone: { label: "Telefone profissional", step: "contact" },
+    associatedWithCompany: { label: "Empresa ou colectivo", step: "association" },
+    ...Object.fromEntries(
+        socialFields.map(({ key, label }) => [`socialLinks.${key}`, { label, step: "social" as const }])
+    ),
+};
+const findApiField = (path: string) => {
+    const field = path.replace(/^profileData[.]/, "");
+
+    return apiFields[field] ?? apiFields[field.split(".")[0]];
 };
 export const OnBoarding: React.FC = () => {
     const router = useRouter();
@@ -173,6 +193,7 @@ export const OnBoarding: React.FC = () => {
     const goToNextMiniStep = () => {
         if (!canContinue) return;
 
+        setMessage("");
         setMiniStepIndex((currentStep) => Math.min(currentStep + 1, miniSteps.length - 1));
     };
     const goToPreviousMiniStep = () => {
@@ -205,9 +226,17 @@ export const OnBoarding: React.FC = () => {
             return;
         }
 
-        if (!register.profileData.birthDate) {
-            setMessage("Informe a data de nascimento.");
+        if (!isValidDate(register.profileData.birthDate)) {
+            setMessage("Informe uma data de nascimento válida.");
             setMiniStepIndex(0);
+            return;
+        }
+
+        const invalidStep = miniSteps.findIndex((step) => !isMiniStepComplete(step.key, register));
+
+        if (invalidStep !== -1) {
+            setMessage("Preencha ou corrija os campos deste passo.");
+            setMiniStepIndex(invalidStep);
             return;
         }
 
@@ -225,7 +254,15 @@ export const OnBoarding: React.FC = () => {
         }
 
         if (response.error) {
-            setMessage(response.message || "Não foi possivel atualizar os dados.");
+            const invalidFields = (response.invalidFields ?? []).flatMap((path) => findApiField(path) ?? []);
+
+            if (invalidFields.length > 0) {
+                setMessage(`Verifique: ${invalidFields.map((field) => field.label).join(", ")}.`);
+                setMiniStepIndex(miniSteps.findIndex((step) => step.key === invalidFields[0].step));
+            } else {
+                setMessage(response.message || "Não foi possivel atualizar os dados.");
+            }
+
             setLoading(false);
             return;
         }
@@ -259,6 +296,9 @@ export const OnBoarding: React.FC = () => {
             <div className={fieldGroupClassName}>
                 <label className={labelClassName} htmlFor='birthDateField'>Data de Nascimento</label>
                 <Input variant={"secondary"} type='date' id='birthDateField' value={register.profileData.birthDate} onChange={(event) => updateProfileData("birthDate", event.target.value)} />
+                {register.profileData.birthDate && !isValidDate(register.profileData.birthDate) && (
+                    <FieldError>Verifique o ano da data de nascimento.</FieldError>
+                )}
             </div>
         </div>
     );
