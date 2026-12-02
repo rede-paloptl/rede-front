@@ -1,5 +1,7 @@
 "use client"
 
+import { useState } from "react";
+
 import { Input } from "../ui/Input";
 import { InputSelect } from "../ui/input-select";
 
@@ -100,6 +102,33 @@ export const isPhoneComplete = (value: PhoneValue) =>
 /** "+244 9••• 222": para mostrar para onde foi o código. */
 export const maskPhone = (phone: string) => `${phone.slice(0, 5)}•••${phone.slice(-3)}`;
 
+const isDialCode = (value: string) => /^\+\d{1,4}$/.test(value);
+
+/** Telefone gravado como texto ("+258 84 123 4567") separado em indicativo e número. */
+const fromStoredPhone = (stored: string): PhoneValue => {
+    const phone = stored.trim().replace(/^00/, "+");
+
+    if (!phone) return emptyPhone;
+
+    // O indicativo mais comprido que servir: "+244" antes de "+2".
+    const known = dialCodeOptions
+        .map((option) => option.value)
+        .filter((code) => phone.startsWith(code))
+        .sort((a, b) => b.length - a.length)[0];
+    const dialCode = known ?? /^\+\d{1,4}(?=\s)/.exec(phone)?.[0] ?? "";
+
+    // Registo antigo sem indicativo: fica como está até a pessoa escolher um.
+    return { dialCode, number: phone.slice(dialCode.length).trim() };
+};
+
+const toStoredPhone = ({ dialCode, number }: PhoneValue) => {
+    const typed = number.trim();
+
+    if (!typed) return "";
+
+    return typed.startsWith("+") || !isDialCode(dialCode) ? typed : `${dialCode} ${typed}`;
+};
+
 type PhoneInputProps = {
     id: string;
     value: PhoneValue;
@@ -108,15 +137,17 @@ type PhoneInputProps = {
 };
 
 export const PhoneInput: React.FC<PhoneInputProps> = ({ id, value, onChange, disabled }) => (
-    <div className='grid grid-cols-1 gap-2'>
+    <div className='grid grid-cols-[8.5rem_minmax(0,1fr)] gap-2'>
         <InputSelect
             variant={"secondary"}
             options={dialCodeOptions}
             value={value.dialCode}
             onChange={(dialCode) => onChange({ ...value, dialCode: toDialCode(dialCode) })}
-            placeholder='País ou indicativo (ex.: +351)'
+            selectedText='value'
+            placeholder='+351'
             emptyMessage='Escreva o indicativo, ex.: +33'
-            popoverClassName='[&>ul]:max-h-[250px]'
+            triggerClassName='min-w-0 px-4'
+            popoverClassName='min-w-64 [&>ul]:max-h-[250px]'
             disabled={disabled}
         />
         <Input
@@ -133,3 +164,35 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({ id, value, onChange, dis
         />
     </div>
 );
+
+type PhoneFieldProps = {
+    id: string;
+    /** Telefone como fica gravado no perfil. */
+    value: string;
+    onChange: (value: string) => void;
+    disabled?: boolean;
+};
+
+/** O mesmo campo de telefone para dados gravados como um único texto. */
+export const PhoneField: React.FC<PhoneFieldProps> = ({ id, value, onChange, disabled }) => {
+    const [phone, setPhone] = useState(() => fromStoredPhone(value));
+
+    // O valor mudou por fora (outro perfil, dados recarregados).
+    const [syncedValue, setSyncedValue] = useState(value);
+    if (value !== syncedValue) {
+        setSyncedValue(value);
+        if (value !== toStoredPhone(phone)) setPhone(fromStoredPhone(value));
+    }
+
+    return (
+        <PhoneInput
+            id={id}
+            value={phone}
+            disabled={disabled}
+            onChange={(next) => {
+                setPhone(next);
+                onChange(toStoredPhone(next));
+            }}
+        />
+    );
+};

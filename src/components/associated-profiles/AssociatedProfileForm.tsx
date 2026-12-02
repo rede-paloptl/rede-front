@@ -216,7 +216,7 @@ export const AssociatedProfileForm: React.FC<AssociatedProfileFormProps> = ({
         />
       </div>
       <div className={fieldGroupClassName}>
-        <label className={labelClassName}>A entidade está registada?</label>
+        <label className={labelClassName}>A entidade está formalmente registada?</label>
         <Select
           variant="secondary"
           options={[{ label: "Sim", value: "yes" }, { label: "Não", value: "no" }]}

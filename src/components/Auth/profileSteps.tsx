@@ -5,6 +5,7 @@ import { Select } from "../ui/select";
 import { socialFields } from "./data";
 import { getProfileCityOptions, getTaxonomy } from "@/lib/taxonomy";
 import { CountryField } from "./CountryField";
+import { PhoneField } from "./PhoneInput";
 import { SocialNetwork } from "@/types/Profile";
 import { User } from "@/types/User";
 
@@ -101,7 +102,7 @@ export const ContactFields: React.FC<ContactFieldsProps> = ({ profileData, isEma
             </div>
             <div className={fieldGroupClassName}>
                 <label className={labelClassName} htmlFor='professionalPhoneField'>Telefone profissional / WhatsApp</label>
-                <Input variant={"secondary"} type='tel' placeholder='+670 0000 0000' id='professionalPhoneField' value={profileData.professionalPhone} onChange={(event) => onFieldChange("professionalPhone", event.target.value)} />
+                <PhoneField id='professionalPhoneField' value={profileData.professionalPhone} onChange={(value) => onFieldChange("professionalPhone", value)} />
             </div>
         </div>
     );

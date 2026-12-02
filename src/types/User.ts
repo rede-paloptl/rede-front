@@ -18,6 +18,9 @@ export type ProfileAchievement = {
     filmId?: string;
 };
 
+/** Secções do perfil que o dono pode ocultar ao público. */
+export type ProfileSection = 'bio' | 'skills' | 'portfolio' | 'filmography' | 'achievements';
+
 export type ProfileFilm = {
     id: string;
     title: string;
@@ -73,6 +76,10 @@ export interface User {
         achievements?: ProfileAchievement[];
         filmography?: ProfileFilm[];
         outsideAgency?: ProfileFilm[];
+        /** Link para o portfólio em PDF. */
+        portfolioUrl?: string;
+        /** Ausente ou vazio = todas as secções visíveis. */
+        hiddenSections?: ProfileSection[];
         username?: string;
 
         /**

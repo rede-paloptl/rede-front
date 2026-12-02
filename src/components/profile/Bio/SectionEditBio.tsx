@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dispatch, Fragment, SetStateAction, useMemo, useState } from "react";
 import { Heading } from "@/components/ui/heading";
 import { Textarea } from "@/components/ui/textarea";
+import { HiddenSectionNotice, SectionVisibility } from "../SectionVisibility";
 
 const BIO_MAX_LENGTH = 1300;
 const URL_REGEX = /(https?:\/\/[^\s<]+|www\.[^\s<]+)/gi;
@@ -16,6 +17,8 @@ type SectionEditBioProps = {
   bio?: string;
   isSaving?: boolean;
   onSaveBio?: (bio: string) => void | Promise<void>;
+  isHidden?: boolean;
+  onVisibilityChange?: (isVisible: boolean) => void;
 }
 
 const getLinkHref = (url: string) => {
@@ -73,6 +76,8 @@ export const SectionEditBio: React.FC<SectionEditBioProps> = ({
   bio = "",
   isSaving = false,
   onSaveBio,
+  isHidden = false,
+  onVisibilityChange,
 }) => {
   const [draftBio, setDraftBio] = useState(bio);
   const remainingCharacters = BIO_MAX_LENGTH - draftBio.length;
@@ -96,22 +101,28 @@ export const SectionEditBio: React.FC<SectionEditBioProps> = ({
 
   return (
     <div className="flex h-auto w-full flex-col lg:w-1/2">
-      <div className="flex items-center gap-4 mb-5">
+      <div className="mb-5 flex flex-wrap items-center gap-4">
         <Heading className={`${customBlur.className} text-[32px] leading-9 sm:text-[40px] sm:leading-11 lg:text-[48px] lg:leading-12`}>
           Biografia
         </Heading>
 
-        {isAuthenticated && isEditingBio && (
-          <div className="w-full flex gap-1">
+        {isAuthenticated && isEditingBio && !isHidden && (
+          <div className="flex gap-1">
             <Button disabled={isSaving} onClick={handleSave}>{isSaving ? "A guardar..." : "Guardar"}</Button>
             <Button variant="secondary" disabled={isSaving} onClick={handleCancel}>
               Cancelar
             </Button>
           </div>
         )}
+
+        {isAuthenticated && onVisibilityChange && (
+          <SectionVisibility title="Biografia" isHidden={isHidden} disabled={isSaving} onChange={onVisibilityChange} />
+        )}
       </div>
 
-      {isEditingBio ? (
+      {isHidden ? (
+        <HiddenSectionNotice />
+      ) : isEditingBio ? (
         <div className="w-full">
           <Textarea
             className="w-full min-h-37.5"

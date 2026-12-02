@@ -7,8 +7,6 @@ import { createPortal } from 'react-dom';
 import { filterOptions } from './input-select'
 import { popoverPositionStyle, useAnchoredPopover, useScrollHighlightedIntoView } from './use-anchored-popover'
 
-// A partir de quantas opcoes a lista ganha campo de pesquisa.
-const SEARCH_MIN_OPTIONS = 5
 // Altura do campo de pesquisa, descontada a lista para o menu caber no ecra.
 const SEARCH_FIELD_HEIGHT = 48
 
@@ -105,7 +103,7 @@ export interface SelectProps {
   triggerClassName?: string
   satelliteClassName?: string
   popoverClassName?: string
-  /** Campo de pesquisa no menu. Por omissao, so em listas com mais de 5 opcoes. */
+  /** Campo de pesquisa no menu: presente em todas as listas, salvo indicação. */
   searchable?: boolean
   searchPlaceholder?: string
   emptyMessage?: string
@@ -123,7 +121,7 @@ export const Select = ({
   triggerClassName,
   satelliteClassName,
   popoverClassName,
-  searchable,
+  searchable: isSearchable = true,
   searchPlaceholder = 'Pesquisar...',
   emptyMessage = 'Nenhum resultado',
 }: SelectProps) => {
@@ -143,10 +141,6 @@ export const Select = ({
 
   const selectedOption = options.find((opt) => opt.value === value)
   const v = variantStyles[variant]
-
-  // Listas curtas (Sim/Não, tipos de entrada) leem-se de relance: a pesquisa
-  // so aparece quando ha opcoes suficientes para valer a pena.
-  const isSearchable = searchable ?? options.length > SEARCH_MIN_OPTIONS
 
   // A opcao de repor ("Todos...") fica sempre visivel, mesmo a pesquisar.
   const filteredOptions = React.useMemo(() => {

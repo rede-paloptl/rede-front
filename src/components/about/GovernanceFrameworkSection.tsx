@@ -67,7 +67,7 @@ export const GovernanceFrameworkSection: React.FC = () => {
             orientam a sua presença digital.
           </Text>
 
-          <Link href={about.governancePdfUrl} target="_blank" rel="noopener noreferrer">
+          <Link href={about.governancePdfUrl} data-pdf-title="Quadro de Governação Digital" target="_blank" rel="noopener noreferrer">
             <Button
               className="w-full sm:max-w-[200px]"
               variant="primary"

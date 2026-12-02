@@ -13,8 +13,9 @@ import { Heading } from "@/components/ui/heading"
 import { Tag } from "@/components/ui/tag"
 import { customBlur } from "@/app/fonts"
 import { socialFields } from "@/components/Auth/data"
+import { PhoneField } from "@/components/Auth/PhoneInput"
 import { getCoreSkillOptions, toSkillId, toSkillLabel } from "../Bio/SectionEditSkills"
-import { Film, GlobeIcon, Mail, MonitorPlay, Music2, PhoneIcon, X } from "lucide-react"
+import { Film, GlobeIcon, Mail, MonitorPlay, Music2, X } from "lucide-react"
 import Facebook from "@/icons/Facebook"
 import Instagram from "@/icons/Instagram"
 import Linkedin from "@/icons/Linkedin"
@@ -370,16 +371,10 @@ export const EditProfile: React.FC<EditProfileType> = ({
               <label className={fieldLabelClassName} htmlFor='professionalPhoneField'>
                 Telefone profissional
               </label>
-              <Input
+              <PhoneField
                 id='professionalPhoneField'
-                variant={"secondary"}
-                type='tel'
-                icon={<PhoneIcon width={16} height={16} />}
-                iconPosition='left'
-                placeholder='+244 900 000 000'
                 value={contacts.professionalPhone}
-                onChange={(event) => updateContact("professionalPhone", event.target.value)}
-                className='bg-transparent'
+                onChange={(value) => updateContact("professionalPhone", value)}
               />
             </div>
           </div>

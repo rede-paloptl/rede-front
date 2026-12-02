@@ -13,11 +13,13 @@ import { TopBar } from "@/components/TopBar";
 import { Achievements } from "@/components/profile/Achievements";
 import { Bio } from "@/components/profile/Bio";
 import { Filmography } from "@/components/profile/Filmography";
+import { Portfolio } from "@/components/profile/Portfolio";
+import { isSectionHidden, withSectionVisibility } from "@/components/profile/SectionVisibility";
 import { Hero } from "@/components/profile/Hero";
 import { OutsideAgency } from "@/components/profile/OutsideAgency";
 import { AssociatedNews } from "@/components/profile/AssociatedNews";
 import { useAuth } from "@/hooks/useAuth";
-import { LoggedUser, ProfileFilm, User } from "@/types/User";
+import { LoggedUser, ProfileFilm, ProfileSection, User } from "@/types/User";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type ProfileData = User["profileData"];
@@ -244,6 +246,10 @@ const ProfileContent: React.FC<ProfileContentProps> = ({
         return true;
     };
 
+    const changeVisibility = (section: ProfileSection, isVisible: boolean) => {
+        void saveProfileData({ hiddenSections: withSectionVisibility(profileData, section, isVisible) });
+    };
+
     return (
         <>
             {message && (
@@ -274,6 +280,15 @@ const ProfileContent: React.FC<ProfileContentProps> = ({
                 profileData={profileData}
                 isSaving={isSaving}
                 onSaveProfileData={saveProfileData}
+                onVisibilityChange={changeVisibility}
+            />
+            <Portfolio
+                isAuthenticated={isAuthenticated}
+                portfolioUrl={profileData.portfolioUrl}
+                isHidden={isSectionHidden(profileData, "portfolio")}
+                isSaving={isSaving}
+                onSavePortfolio={(portfolioUrl) => saveProfileData({ portfolioUrl })}
+                onVisibilityChange={(isVisible) => changeVisibility("portfolio", isVisible)}
             />
             <Filmography
                 isAuthenticated={isAuthenticated}
@@ -282,6 +297,8 @@ const ProfileContent: React.FC<ProfileContentProps> = ({
                 profile={profileData}
                 isSaving={isSaving}
                 onSaveFilms={(filmography) => saveProfileData({ filmography })}
+                isHidden={isSectionHidden(profileData, "filmography")}
+                onVisibilityChange={(isVisible) => changeVisibility("filmography", isVisible)}
             />
             <Achievements
                 isAuthenticated={isAuthenticated}
@@ -289,6 +306,8 @@ const ProfileContent: React.FC<ProfileContentProps> = ({
                 films={[...(profileData.filmography ?? []), ...(profileData.outsideAgency ?? [])]}
                 isSaving={isSaving}
                 onSaveAchievements={(achievements) => saveProfileData({ achievements })}
+                isHidden={isSectionHidden(profileData, "achievements")}
+                onVisibilityChange={(isVisible) => changeVisibility("achievements", isVisible)}
             />
             {/* <OutsideAgency
                 isAuthenticated={isAuthenticated}
