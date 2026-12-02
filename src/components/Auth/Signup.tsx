@@ -25,7 +25,7 @@ import { POST_AUTH_REDIRECT } from './GuestOnly';
 import { TURNSTILE_SITE_KEY, TurnstileHandle, TurnstileWidget } from './TurnstileWidget';
 import { useSiteSettings } from '@/components/contexts/SiteSettingsContext';
 import { findLinkHref } from '@/lib/siteSettings';
-import { emptyPhone, isPhoneComplete, PhoneInput, toE164, type PhoneValue } from './PhoneInput';
+import { emptyPhone, isPhoneComplete, PhoneInput, toE164, type PhoneValue } from '@/components/ui/phone-input';
 import { NotOnWhatsAppNotice, WhatsAppCodeForm } from './WhatsAppCodeForm';
 import { AuthMethodTabs, type AuthMethod } from './AuthMethodTabs';
 

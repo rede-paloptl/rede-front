@@ -8,7 +8,7 @@ import { customBlur } from "@/app/fonts"
 import { socialFields } from "@/components/Auth/data"
 import { getProfileCityOptions, getTaxonomy, isProfileCountry } from "@/lib/taxonomy"
 import { CountryField } from "@/components/Auth/CountryField";
-import { PhoneField } from "@/components/Auth/PhoneInput";
+import { PhoneField } from "@/components/ui/phone-input";
 import { getCoreSkillOptions, getSkillOptions, toSkillId, toSkillLabel } from "../Bio/SectionEditSkills"
 import { Button } from "@/components/ui/button"
 import { Heading } from "@/components/ui/heading"

@@ -93,8 +93,6 @@ export interface InputSelectProps {
   size?: 'sm' | 'md' | 'lg' | 'xl'
   variant?: 'primary' | 'secondary' | 'danger'
   allowFreeText?: boolean
-  /** O que o campo mostra da opção escolhida; a lista mostra sempre o nome. */
-  selectedText?: 'label' | 'value'
   emptyMessage?: string
   className?: string
   triggerClassName?: string
@@ -111,14 +109,13 @@ export const InputSelect = ({
   size = 'lg',
   variant = 'primary',
   allowFreeText = true,
-  selectedText = 'label',
   emptyMessage = 'Nenhuma opção encontrada',
   className,
   triggerClassName,
   satelliteClassName,
   popoverClassName,
 }: InputSelectProps) => {
-  const selectedLabel = options.find((opt) => opt.value === value)?.[selectedText]
+  const selectedLabel = options.find((opt) => opt.value === value)?.label
   const displayValue = selectedLabel ?? value ?? ''
 
   const [isOpen, setIsOpen] = React.useState(false)
@@ -165,7 +162,7 @@ export const InputSelect = ({
   }
 
   const selectOption = (option: InputSelectOption) => {
-    setQuery(option[selectedText])
+    setQuery(option.label)
     setIsFiltering(false)
     onChange?.(option.value)
     setIsOpen(false)

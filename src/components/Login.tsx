@@ -16,7 +16,7 @@ import { SESSION_EXPIRED_MESSAGE } from '@/actions/constants';
 import { getWhatsAppAvailability } from '@/actions/authentication';
 import { AuthMethodTabs, type AuthMethod } from './Auth/AuthMethodTabs';
 import { AuthBackground } from './Auth/AuthBackground';
-import { emptyPhone, isPhoneComplete, PhoneInput, toE164, type PhoneValue } from './Auth/PhoneInput';
+import { emptyPhone, isPhoneComplete, PhoneInput, toE164, type PhoneValue } from '@/components/ui/phone-input';
 
 
 export const Login: React.FC = () => {

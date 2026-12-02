@@ -6,7 +6,7 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/Input";
 import { Text } from "../ui/text";
 import { NewPasswordFields, validateNewPassword } from "./NewPasswordFields";
-import { maskPhone } from "./PhoneInput";
+import { maskPhone } from "@/components/ui/phone-input";
 
 /** Quanto tempo esperamos pela Meta para saber se o numero tem WhatsApp. */
 const STATUS_POLL_MS = 2000;

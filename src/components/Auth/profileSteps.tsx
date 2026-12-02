@@ -5,7 +5,7 @@ import { Select } from "../ui/select";
 import { socialFields } from "./data";
 import { getProfileCityOptions, getTaxonomy } from "@/lib/taxonomy";
 import { CountryField } from "./CountryField";
-import { PhoneField } from "./PhoneInput";
+import { PhoneField } from "@/components/ui/phone-input";
 import { SocialNetwork } from "@/types/Profile";
 import { User } from "@/types/User";
 

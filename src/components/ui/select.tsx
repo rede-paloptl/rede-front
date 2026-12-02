@@ -107,6 +107,12 @@ export interface SelectProps {
   searchable?: boolean
   searchPlaceholder?: string
   emptyMessage?: string
+  /** Opção para o texto pesquisado, quando nenhuma da lista serve. */
+  createOption?: (query: string) => SelectOption | null
+  /** Substitui o corpo do select; a seta passa a ser o único botão que abre a lista. */
+  children?: React.ReactNode
+  /** Nome da seta para leitores de ecrã, quando há `children`. */
+  toggleLabel?: string
 }
 
 export const Select = ({
@@ -124,6 +130,9 @@ export const Select = ({
   searchable: isSearchable = true,
   searchPlaceholder = 'Pesquisar...',
   emptyMessage = 'Nenhum resultado',
+  createOption,
+  children,
+  toggleLabel,
 }: SelectProps) => {
   const [isOpen, setIsOpen] = React.useState(false)
   const [query, setQuery] = React.useState('')
@@ -147,8 +156,11 @@ export const Select = ({
     if (!isSearchable || !query.trim()) return options
 
     const matches = new Set(filterOptions(options, query))
-    return options.filter((option, index) => matches.has(option) || (index === 0 && option.value === ''))
-  }, [options, query, isSearchable])
+    const filtered = options.filter((option, index) => matches.has(option) || (index === 0 && option.value === ''))
+    const created = matches.size === 0 ? createOption?.(query) : null
+
+    return created ? [...filtered, created] : filtered
+  }, [options, query, isSearchable, createOption])
 
   const open = () => {
     setIsOpen(true)
@@ -192,30 +204,33 @@ export const Select = ({
       <div ref={anchorRef} className="inline-flex items-center w-full">
 
         {/* CORPO DO SELECT */}
-        <button
-          type="button"
-          disabled={disabled}
-          aria-haspopup="listbox"
-          aria-expanded={isOpen}
-          onClick={toggle}
-          className={cn(
-            selectTriggerVariants({ size }),
-            triggerClassName,
-            isOpen && v.open,
-          )}
-        >
-          <span className={cn(!selectedOption && 'opacity-40 text-[12px] leading-4')}>
-            {selectedOption ? selectedOption.label : placeholder}
-          </span>
-        </button>
+        {children ?? (
+          <button
+            type="button"
+            disabled={disabled}
+            aria-haspopup="listbox"
+            aria-expanded={isOpen}
+            onClick={toggle}
+            className={cn(
+              selectTriggerVariants({ size }),
+              triggerClassName,
+              isOpen && v.open,
+            )}
+          >
+            <span className={cn(!selectedOption && 'opacity-40 text-[12px] leading-4')}>
+              {selectedOption ? selectedOption.label : placeholder}
+            </span>
+          </button>
+        )}
 
         {/* SATÉLITE (CHEVRON) */}
         <button
           type="button"
           disabled={disabled}
           // Repete o trigger: fora da ordem de tabulação e do leitor de ecrã.
-          tabIndex={-1}
-          aria-hidden="true"
+          {...(children
+            ? { 'aria-label': toggleLabel, 'aria-haspopup': 'listbox' as const, 'aria-expanded': isOpen }
+            : { tabIndex: -1, 'aria-hidden': true })}
           onClick={toggle}
           className={cn(
             satelliteVariants({ size }),

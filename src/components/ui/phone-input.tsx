@@ -1,13 +1,14 @@
 "use client"
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
-import { Input } from "../ui/Input";
-import { InputSelect } from "../ui/input-select";
+import { cn } from "@/lib/utils";
+import { selectTriggerVariants } from "./input-select";
+import { Select } from "./select";
 
 /**
  * Indicativos mais prováveis: os países da REDE primeiro, depois diáspora e
- * vizinhos. Qualquer outro pode ser escrito directamente no campo ("+33").
+ * vizinhos. Qualquer outro pode ser escrito na pesquisa da lista ("+30").
  */
 export const dialCodeOptions = [
     { value: "+244", label: "Angola (+244)" },
@@ -66,20 +67,20 @@ export const dialCodeOptions = [
 ];
 
 export type PhoneValue = {
-    /** "+244"; enquanto o utilizador escreve pode ser texto livre ("Fra"). */
+    /** "+244"; vazio num telefone antigo gravado sem indicativo. */
     dialCode: string;
     number: string;
 };
 
 export const emptyPhone: PhoneValue = { dialCode: "+244", number: "" };
 
-/** Texto escrito no campo do indicativo: "351", "+351" ou "00351" valem como +351. */
-const toDialCode = (input: string) => {
-    if (dialCodeOptions.some((option) => option.value === input)) return input;
+/** Indicativo fora da lista: "30", "+30" ou "0030" valem como +30. */
+const createDialCodeOption = (query: string) => {
+    const digits = query.trim().replace(/^00/, "").replace(/^[+]/, "");
+    if (!/^[1-9][0-9]{0,3}$/.test(digits)) return null;
 
-    const digits = input.trim().replace(/^00/, "").replace(/^\+/, "");
-
-    return /^\d{1,4}$/.test(digits) ? `+${digits}` : input;
+    const value = `+${digits}`;
+    return dialCodeOptions.find((option) => option.value === value) ?? { value, label: `Usar ${value}` };
 };
 
 /**
@@ -136,34 +137,65 @@ type PhoneInputProps = {
     disabled?: boolean;
 };
 
-export const PhoneInput: React.FC<PhoneInputProps> = ({ id, value, onChange, disabled }) => (
-    <div className='grid grid-cols-[8.5rem_minmax(0,1fr)] gap-2'>
-        <InputSelect
+/**
+ * Campo único de telefone: o indicativo fixo à esquerda, o número a seguir e,
+ * no fim, a seta que abre a lista pesquisável de indicativos.
+ */
+export const PhoneInput: React.FC<PhoneInputProps> = ({ id, value, onChange, disabled }) => {
+    const inputRef = useRef<HTMLInputElement>(null);
+    // Um número escrito já com indicativo vale por si (ver toE164).
+    const hasOwnDialCode = value.number.trim().startsWith("+");
+
+    const handleNumberChange = (number: string) => {
+        // Número colado com indicativo: se for conhecido, passa para o prefixo.
+        const pasted = /^([+]|00)/.test(number.trim()) ? fromStoredPhone(number) : null;
+
+        onChange(pasted?.dialCode ? pasted : { ...value, number });
+    };
+
+    return (
+        <Select
             variant={"secondary"}
             options={dialCodeOptions}
             value={value.dialCode}
-            onChange={(dialCode) => onChange({ ...value, dialCode: toDialCode(dialCode) })}
-            selectedText='value'
-            placeholder='+351'
-            emptyMessage='Escreva o indicativo, ex.: +33'
-            triggerClassName='min-w-0 px-4'
-            popoverClassName='min-w-64 [&>ul]:max-h-[250px]'
+            onChange={(dialCode) => {
+                onChange({ ...value, dialCode });
+                inputRef.current?.focus();
+            }}
+            createOption={createDialCodeOption}
+            searchPlaceholder='Pesquisar país ou indicativo'
+            emptyMessage='Escreva o indicativo, ex.: +30'
+            toggleLabel='Escolher indicativo do país'
             disabled={disabled}
-        />
-        <Input
-            variant={"secondary"}
-            type='tel'
-            inputMode='tel'
-            autoComplete='tel-national'
-            placeholder='923 000 000'
-            className='w-full'
-            id={id}
-            value={value.number}
-            disabled={disabled}
-            onChange={(event) => onChange({ ...value, number: event.target.value })}
-        />
-    </div>
-);
+        >
+            <div
+                className={cn(
+                    selectTriggerVariants(),
+                    "min-w-0 cursor-text justify-start gap-[5px] focus-within:border-white",
+                    disabled && "cursor-not-allowed opacity-40",
+                )}
+                onClick={() => inputRef.current?.focus()}
+            >
+                {value.dialCode && !hasOwnDialCode && (
+                    <span id={`${id}DialCode`} className='shrink-0 tabular-nums select-none'>{value.dialCode}</span>
+                )}
+                <input
+                    ref={inputRef}
+                    type='tel'
+                    inputMode='tel'
+                    autoComplete='tel-national'
+                    placeholder='923 000 000'
+                    id={id}
+                    aria-describedby={`${id}DialCode`}
+                    value={value.number}
+                    disabled={disabled}
+                    onChange={(event) => handleNumberChange(event.target.value)}
+                    className='h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-rede-white/40 disabled:cursor-not-allowed'
+                />
+            </div>
+        </Select>
+    );
+};
 
 type PhoneFieldProps = {
     id: string;

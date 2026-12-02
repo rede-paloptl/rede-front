@@ -20,7 +20,7 @@ import { Text } from "../ui/text";
 import { NewPasswordFields, validateNewPassword } from "./NewPasswordFields";
 import { TURNSTILE_SITE_KEY, TurnstileHandle, TurnstileWidget } from "./TurnstileWidget";
 import { AuthMethodTabs, type AuthMethod } from "./AuthMethodTabs";
-import { emptyPhone, isPhoneComplete, PhoneInput, toE164, type PhoneValue } from "./PhoneInput";
+import { emptyPhone, isPhoneComplete, PhoneInput, toE164, type PhoneValue } from "@/components/ui/phone-input";
 import { NotOnWhatsAppNotice, WhatsAppCodeForm } from "./WhatsAppCodeForm";
 
 // Igual ao intervalo minimo entre pedidos no back-end.
