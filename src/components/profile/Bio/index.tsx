@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ProfileSection, User } from "@/types/User";
 import { SectionEditBio } from "./SectionEditBio";
 import { SectionEditSkills } from "./SectionEditSkills";
-import { isSectionHidden } from "../SectionVisibility";
+import { isSectionHidden } from "@/lib/profileSections";
 
 type ProfileData = User["profileData"];
 

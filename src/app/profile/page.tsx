@@ -14,7 +14,7 @@ import { Achievements } from "@/components/profile/Achievements";
 import { Bio } from "@/components/profile/Bio";
 import { Filmography } from "@/components/profile/Filmography";
 import { Portfolio } from "@/components/profile/Portfolio";
-import { isSectionHidden, withSectionVisibility } from "@/components/profile/SectionVisibility";
+import { isSectionHidden, withSectionVisibility } from "@/lib/profileSections";
 import { Hero } from "@/components/profile/Hero";
 import { OutsideAgency } from "@/components/profile/OutsideAgency";
 import { AssociatedNews } from "@/components/profile/AssociatedNews";

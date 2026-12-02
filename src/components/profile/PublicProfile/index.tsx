@@ -4,7 +4,7 @@ import { Bio } from "@/components/profile/Bio";
 import { Achievements } from "@/components/profile/Achievements";
 import { Filmography } from "@/components/profile/Filmography";
 import { Portfolio } from "@/components/profile/Portfolio";
-import { isSectionHidden } from "@/components/profile/SectionVisibility";
+import { isSectionHidden } from "@/lib/profileSections";
 import { OutsideAgency } from "@/components/profile/OutsideAgency";
 
 type ProfileData = User["profileData"];
