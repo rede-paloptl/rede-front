@@ -4,9 +4,12 @@ import { ReactNode, useMemo, useState } from "react"
 import { X } from "lucide-react"
 import { User } from "@/types/User"
 import { SocialNetwork } from "@/types/Profile"
+import { isValidEmail, isValidSocialLink, toSocialUrl } from "@/lib/profileValidation"
 import { customBlur } from "@/app/fonts"
 import { socialFields } from "@/components/Auth/data"
-import { getProfileCityOptions, getProfileCountryOptions, getTaxonomy, isProfileCountry } from "@/lib/taxonomy"
+import { getProfileCityOptions, getTaxonomy, isProfileCountry } from "@/lib/taxonomy"
+import { CountryField } from "@/components/Auth/CountryField";
+import { PhoneField } from "@/components/ui/phone-input";
 import { getCoreSkillOptions, getSkillOptions, toSkillId, toSkillLabel } from "../Bio/SectionEditSkills"
 import { Button } from "@/components/ui/button"
 import { Heading } from "@/components/ui/heading"
@@ -75,42 +78,6 @@ const selectClassNames = {
 
 const toDateField = (value?: string) => (value ? String(value).slice(0, 10) : "");
 
-const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-
-const isValidUrl = (value: string) => {
-  try {
-    const url = new URL(value);
-    return url.protocol === "http:" || url.protocol === "https:";
-  } catch {
-    return false;
-  }
-};
-
-// "@nome" vira o perfil da rede; um dominio solto ganha o https://.
-const socialDomains: Record<SocialNetwork, string> = {
-  website: "",
-  facebook: "facebook.com",
-  instagram: "instagram.com",
-  linkedin: "linkedin.com/in",
-  youtube: "youtube.com",
-  tiktok: "tiktok.com",
-  imdb: "imdb.com/name",
-};
-
-const toSocialUrl = (network: SocialNetwork, value: string) => {
-  const trimmed = value.trim();
-
-  if (!trimmed) return "";
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-
-  if (trimmed.startsWith("@") && socialDomains[network]) {
-    const handle = network === "tiktok" || network === "youtube" ? trimmed : trimmed.slice(1);
-    return `https://${socialDomains[network]}/${handle}`;
-  }
-
-  return `https://${trimmed}`;
-};
-
 const buildValues = (profile: User | undefined, profileData: ProfileData): FormValues => ({
   name: profile?.name ?? "",
   artisticName: profileData.artisticName ?? "",
@@ -160,7 +127,7 @@ const validate = (values: FormValues, isIndividual: boolean): FormErrors => {
   for (const field of socialFields) {
     const value = values.socialLinks[field.key];
 
-    if (value.trim() && !isValidUrl(toSocialUrl(field.key, value))) {
+    if (!isValidSocialLink(field.key, value)) {
       errors[field.key] = `Indique um endereço válido para ${field.label}.`;
     }
   }
@@ -195,7 +162,6 @@ const EditDataForm: React.FC<EditDataModalProps> = ({ profile, profileData, isSa
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitError, setSubmitError] = useState("");
 
-  const countryOptions = getProfileCountryOptions();
   const serviceOptions = getTaxonomy().services;
 
   // Todas as cidades do pais, em qualquer provincia. Uma cidade gravada que
@@ -326,7 +292,7 @@ const EditDataForm: React.FC<EditDataModalProps> = ({ profile, profileData, isSa
               <Field label="Data de criação">
                 <Input variant="secondary" type="date" value={values.creationDate} disabled={isSaving} onChange={(e) => set("creationDate", e.target.value)} />
               </Field>
-              <Field label="A entidade está registada?">
+              <Field label="A entidade está formalmente registada?">
                 <Select variant="secondary" options={yesNoOptions} value={values.isRegistered ? "yes" : "no"} disabled={isSaving} onChange={(value) => set("isRegistered", value === "yes")} {...selectClassNames} />
               </Field>
             </>
@@ -340,9 +306,8 @@ const EditDataForm: React.FC<EditDataModalProps> = ({ profile, profileData, isSa
         <SectionTitle>Localização e contacto</SectionTitle>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="País" error={errors.country}>
-            <Select
+            <CountryField
               variant="secondary"
-              options={countryOptions}
               value={values.country}
               placeholder="Selecione o país"
               disabled={isSaving}
@@ -365,7 +330,7 @@ const EditDataForm: React.FC<EditDataModalProps> = ({ profile, profileData, isSa
             <Input variant="secondary" type="email" placeholder="profissional@email.com" value={values.professionalEmail} disabled={isSaving} onChange={(e) => set("professionalEmail", e.target.value)} />
           </Field>
           <Field label="Telefone profissional / WhatsApp">
-            <Input variant="secondary" type="tel" placeholder="+670 0000 0000" value={values.professionalPhone} disabled={isSaving} onChange={(e) => set("professionalPhone", e.target.value)} />
+            <PhoneField id="professionalPhoneDataField" value={values.professionalPhone} disabled={isSaving} onChange={(value) => set("professionalPhone", value)} />
           </Field>
         </div>
 

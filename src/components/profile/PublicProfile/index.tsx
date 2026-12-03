@@ -3,6 +3,8 @@ import { Hero } from "@/components/profile/Hero";
 import { Bio } from "@/components/profile/Bio";
 import { Achievements } from "@/components/profile/Achievements";
 import { Filmography } from "@/components/profile/Filmography";
+import { Portfolio } from "@/components/profile/Portfolio";
+import { isSectionHidden } from "@/lib/profileSections";
 import { OutsideAgency } from "@/components/profile/OutsideAgency";
 
 type ProfileData = User["profileData"];
@@ -48,16 +50,22 @@ export const PublicProfile: React.FC<PublicProfileProps> = ({ profile }) => {
         profile={profile}
         profileData={profileData}
       />
+      <Portfolio
+        portfolioUrl={profileData.portfolioUrl}
+        isHidden={isSectionHidden(profileData, "portfolio")}
+      />
       <Filmography
         isAuthenticated={false}
         films={profileData.filmography}
         achievements={profileData.achievements}
         profile={profileData}
+        isHidden={isSectionHidden(profileData, "filmography")}
       />
       <Achievements
         isAuthenticated={false}
         achievements={profileData.achievements}
         films={[...(profileData.filmography ?? []), ...(profileData.outsideAgency ?? [])]}
+        isHidden={isSectionHidden(profileData, "achievements")}
       />
       {/* <OutsideAgency
         isAuthenticated={false}

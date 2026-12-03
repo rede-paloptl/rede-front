@@ -2,12 +2,15 @@
 
 import { useState } from 'react'
 import { ArrowRight, ChevronDown } from 'lucide-react'
+import { useSiteSettings } from '@/components/contexts/SiteSettingsContext'
 import { Button } from '../ui/button'
 import { Heading } from '../ui/heading'
-import { licensingItems } from './data'
 
 export const Licensing: React.FC = () => {
+  const { agency } = useSiteSettings()
   const [open, setOpen] = useState<number | null>(0)
+
+  if (agency.licensingItems.length === 0) return null
 
   return (
     <section className="w-full bg-rede-surface py-16 sm:py-20 lg:py-24">
@@ -20,13 +23,13 @@ export const Licensing: React.FC = () => {
         </Heading>
 
         <div className="space-y-2">
-          {licensingItems.map((item, index) => {
+          {agency.licensingItems.map((item, index) => {
             const isOpen = open === index
             const contentId = `licensing-content-${index}`
 
             return (
               <div
-                key={`${item.title}-${index}`}
+                key={item.id}
                 className="border-b border-white/25"
               >
                 <button
@@ -57,7 +60,7 @@ export const Licensing: React.FC = () => {
                 >
                   <div className="overflow-hidden">
                     <p
-                      className={`max-w-3xl text-sm leading-6 text-rede-white/70 transition-[padding,opacity] duration-300 sm:leading-7 ${
+                      className={`max-w-3xl whitespace-pre-line text-sm leading-6 text-rede-white/70 transition-[padding,opacity] duration-300 sm:leading-7 ${
                         isOpen ? 'pb-5 opacity-100 sm:pb-6' : 'pb-0 opacity-0'
                       }`}
                     >

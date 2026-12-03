@@ -217,9 +217,9 @@ export type Taxonomy = ReturnType<typeof buildTaxonomy>
 // País e cidade do perfil
 // ---------------------------------------------------------------------------
 
-// Quem não é de nenhum país (ou cidade) das listas escolhe "Outro" ("Outra").
-// A API grava-os tal e qual (rede-back: taxonomy.references.ts) e `label`
-// mostra-os como estão.
+// Quem não é de nenhum país (ou cidade) das listas escolhe "Outro" ("Outra") e
+// escreve o país. A API grava-o como texto (rede-back: taxonomy.references.ts) e
+// `label` mostra-o como está.
 export const OTHER_COUNTRY: SelectItemType = { label: 'Outro', value: 'Outro' }
 export const OTHER_CITY: SelectItemType = { label: 'Outra', value: 'Outra' }
 
@@ -230,8 +230,9 @@ export const getProfileCountryOptions = (): SelectItemType[] => [...getTaxonomy(
 export const getProfileCityOptions = (country: string | null | undefined): SelectItemType[] =>
   country ? [...getTaxonomy().optionsWithin('city', country), OTHER_CITY] : []
 
+/** Um país da lista ou escrito à mão; "Outro" sozinho ainda não diz qual é. */
 export const isProfileCountry = (value: string | null | undefined) =>
-  Boolean(value) && getProfileCountryOptions().some((country) => country.value === value)
+  (value?.trim().length ?? 0) >= 2 && value !== OTHER_COUNTRY.value
 
 // ---------------------------------------------------------------------------
 // Store

@@ -18,6 +18,9 @@ export type ProfileAchievement = {
     filmId?: string;
 };
 
+/** Secções do perfil que o dono pode ocultar ao público. */
+export type ProfileSection = 'bio' | 'skills' | 'portfolio' | 'filmography' | 'achievements';
+
 export type ProfileFilm = {
     id: string;
     title: string;
@@ -73,6 +76,10 @@ export interface User {
         achievements?: ProfileAchievement[];
         filmography?: ProfileFilm[];
         outsideAgency?: ProfileFilm[];
+        /** Link para o portfólio em PDF. */
+        portfolioUrl?: string;
+        /** Ausente ou vazio = todas as secções visíveis. */
+        hiddenSections?: ProfileSection[];
         username?: string;
 
         /**
@@ -87,6 +94,12 @@ export interface User {
          */
         isVisible?: boolean;
     }
+
+    /**
+     * Perfil associado (Empresa, Festival, Instituicao): id da conta Individual
+     * que o gere. Ausente/null = e uma conta.
+     */
+    ownerId?: string | null;
 
     createdAt?: Date;
     updatedAt?: Date;
@@ -107,6 +120,12 @@ export interface LoggedUser {
     isEmailConfirmed: boolean;
 
     profileData: User["profileData"];
+
+    ownerId?: string | null;
+
+    /** Conta criada por WhatsApp: numero E.164, sem email. */
+    phone?: string | null;
+    phoneVerified?: boolean;
 
     createdAt?: Date;
     updatedAt?: Date;

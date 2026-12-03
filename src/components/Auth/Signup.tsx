@@ -1,14 +1,21 @@
 "use client"
 
 import { customBlur } from '@/app/fonts';
-import type { SignupPayload } from '@/actions/authentication';
-import { AccountType, CompanyType, User } from '@/types/User';
+import {
+    confirmPhoneSignup,
+    getWhatsAppAvailability,
+    startPhoneSignup,
+    type PhoneCodeSent,
+    type SignupPayload,
+    type WhatsAppAvailability,
+} from '@/actions/authentication';
+import { User } from '@/types/User';
 import { Heading } from "../ui/heading"
 import { Text } from '../ui/text';
-import { FormEvent, useRef, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '../ui/button';
-import { Building2, ChevronRight, MailCheck, UserRound } from 'lucide-react';
+import { ChevronRight, MailCheck } from 'lucide-react';
 import { Input } from '../ui/Input';
 import { useAuth } from '@/hooks/useAuth';
 import type { GoogleSignInResult } from '@/lib/googleAuth';
@@ -16,10 +23,16 @@ import { ResendConfirmation } from './ResendConfirmation';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { POST_AUTH_REDIRECT } from './GuestOnly';
 import { TURNSTILE_SITE_KEY, TurnstileHandle, TurnstileWidget } from './TurnstileWidget';
-import { Select } from '../ui/select';
-import { companyTypeOptions } from './data';
 import { useSiteSettings } from '@/components/contexts/SiteSettingsContext';
 import { findLinkHref } from '@/lib/siteSettings';
+import { emptyPhone, isPhoneComplete, PhoneInput, toE164, type PhoneValue } from '@/components/ui/phone-input';
+import { NotOnWhatsAppNotice, WhatsAppCodeForm } from './WhatsAppCodeForm';
+import { AuthMethodTabs, type AuthMethod } from './AuthMethodTabs';
+
+type SignupMethod = AuthMethod;
+
+// Erros em que o WhatsApp nao serve agora: o site sugere o email.
+const USE_EMAIL_ERRORS = new Set(["OTP_MONTHLY_LIMIT_REACHED", "WHATSAPP_UNAVAILABLE"]);
 
 const normalizeUsernameBase = (value: string) => {
     return value
@@ -40,7 +53,7 @@ const generateUsername = (user: User) => {
 };
 
 export const Signup: React.FC = () => {
-    const { sigNup, signInUsingGoogle } = useAuth();
+    const { sigNup, signInUsingGoogle, updaInternalDataState } = useAuth();
 
     // if (loading) {
     //     return <div>Loading...</div>;
@@ -64,6 +77,25 @@ export const Signup: React.FC = () => {
     const [isSubmitting, setIsSubmitting] = useState(false);
     // Email da conta criada que aguarda confirmacao: troca o formulario pelo ecra "verifique o seu email"
     const [pendingConfirmationEmail, setPendingConfirmationEmail] = useState<string | null>(null);
+
+    // Conta por email (com Google) ou por numero de WhatsApp.
+    const [method, setMethod] = useState<SignupMethod>("email");
+    const [whatsApp, setWhatsApp] = useState<WhatsAppAvailability>({ enabled: false, limitReached: false });
+    const [phone, setPhone] = useState<PhoneValue>(emptyPhone);
+    const [phoneSent, setPhoneSent] = useState<{ phone: string; sent: PhoneCodeSent } | null>(null);
+    const [notOnWhatsAppPhone, setNotOnWhatsAppPhone] = useState<string | null>(null);
+
+    useEffect(() => {
+        let isCurrent = true;
+
+        void getWhatsAppAvailability().then((availability) => {
+            if (isCurrent) setWhatsApp(availability);
+        });
+
+        return () => {
+            isCurrent = false;
+        };
+    }, []);
 
     const [googleProfile, setGoogleProfile] = useState<{
         name: string;
@@ -102,22 +134,12 @@ export const Signup: React.FC = () => {
         }
     });
     // Nome com pelo menos 2 caracteres e email valido, como exige a API.
-    const hasRequiredFields = register.name.trim().length >= 2 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(register.email.trim());
+    const hasRequiredFields = register.name.trim().length >= 2 && (
+        method === "whatsapp"
+            ? isPhoneComplete(phone)
+            : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(register.email.trim())
+    );
     const canAdvance = hasRequiredFields && acceptedTerms && (!needsTurnstile || turnstileToken.length > 0);
-
-    // O sub-tipo so existe nas contas de empresa; comeca em "empresa".
-    const updateAccountType = (accountType: AccountType) => {
-        setRegister((lastState) => {
-            const { companyType, ...profileData } = lastState.profileData;
-
-            return {
-                ...lastState,
-                profileData: accountType === 'company'
-                    ? { ...profileData, accountType, companyType: companyType ?? 'empresa' }
-                    : { ...profileData, accountType },
-            };
-        });
-    }
 
     const showError = (text: string) => {
         setRequireConfirmation(false);
@@ -130,8 +152,71 @@ export const Signup: React.FC = () => {
         }, 3000);
     }
 
+    const switchMethod = (next: SignupMethod) => {
+        setMethod(next);
+        setShowMessaage(false);
+        setMessage("");
+        setPhoneSent(null);
+        setNotOnWhatsAppPhone(null);
+    };
+
+    const handleNotOnWhatsApp = useCallback(() => {
+        if (!phoneSent) return;
+
+        setNotOnWhatsAppPhone(phoneSent.phone);
+        setPhoneSent(null);
+    }, [phoneSent]);
+
+    /** Passo 1 por WhatsApp: envia o codigo. A conta so nasce quando o codigo esta certo. */
+    const startWhatsAppSignup = async () => {
+        const fullPhone = toE164(phone);
+        const response = await startPhoneSignup({
+            name: register.name.trim(),
+            phone: fullPhone,
+            turnstileToken: turnstileToken || undefined,
+        });
+
+        // O token do captcha ja foi gasto nesta tentativa.
+        turnstileRef.current?.reset();
+
+        if (response.error || !response.data) {
+            showError(
+                USE_EMAIL_ERRORS.has(response.error ?? "")
+                    ? `${response.message} <br/>Pode criar a conta com o email.`
+                    : response.message || "Não foi possível enviar o código."
+            );
+            if (response.error === "OTP_MONTHLY_LIMIT_REACHED") setWhatsApp((current) => ({ ...current, limitReached: true }));
+            return;
+        }
+
+        if (response.data.notOnWhatsApp) {
+            setNotOnWhatsAppPhone(fullPhone);
+            return;
+        }
+
+        setPhoneSent({ phone: fullPhone, sent: response.data });
+    };
+
+    const handleConfirmWhatsApp = async (input: { otpId: string; code: string; password: string }) => {
+        const response = await confirmPhoneSignup(input);
+
+        if (!response.user || !response.token) {
+            return response.message || "Não foi possível criar a conta.";
+        }
+
+        // Como no Google: com a sessao criada, o GuestOnly segue para o onboarding.
+        try {
+            window.sessionStorage.setItem(POST_AUTH_REDIRECT, "/onboarding");
+        } catch {
+            // sessionStorage indisponivel: o GuestOnly manda para o perfil.
+        }
+
+        updaInternalDataState({ profileData: response.user, token: response.token });
+    };
+
     // So preenche nome e email com os dados do Google; o utilizador segue o fluxo normal.
     const handleGoogleSignup = ({ idToken, profile }: GoogleSignInResult) => {
+        setMethod("email");
         setShowMessaage(false);
         setGoogleIdToken(idToken);
         setGoogleProfile(profile);
@@ -162,6 +247,16 @@ export const Signup: React.FC = () => {
 
         setShowMessaage(false);
         setIsSubmitting(true);
+
+        if (method === "whatsapp") {
+            try {
+                await startWhatsAppSignup();
+            } finally {
+                setIsSubmitting(false);
+            }
+            return;
+        }
+
         try {
             const signupData: SignupPayload = {
                 ...register,
@@ -189,7 +284,15 @@ export const Signup: React.FC = () => {
             }
 
             if (responseData?.data) {
-                const { user, requiresEmailConfirmation } = responseData?.data;
+                const { user, requiresEmailConfirmation, devConfirmationToken } = responseData?.data;
+
+                // Desenvolvimento local: sem email, segue logo para definir a
+                // palavra-passe e dai para o onboarding.
+                if (devConfirmationToken) {
+                    window.location.assign(`/confirm-account?confirm=${encodeURIComponent(devConfirmationToken)}`);
+                    return;
+                }
+
                 setRequireConfirmation(requiresEmailConfirmation);
 
                 if (user.loginType === "google") {
@@ -267,68 +370,76 @@ export const Signup: React.FC = () => {
         )
     }
 
+    if (notOnWhatsAppPhone || phoneSent) {
+        return (
+            <div className="w-md max-w-[calc(100vw-32px)] bg-rede-surface p-6">
+                <div className="w-full h-auto flex flex-col items-center gap-4 mb-6">
+                    <Heading className={`text-rede-white ${customBlur.className} text-[48px] leading-14`}>Confirmar número</Heading>
+                </div>
+
+                {notOnWhatsAppPhone ? (
+                    <NotOnWhatsAppNotice
+                        phone={notOnWhatsAppPhone}
+                        onUseEmail={() => switchMethod("email")}
+                        onTryAnotherNumber={() => switchMethod("whatsapp")}
+                    />
+                ) : phoneSent && (
+                    <WhatsAppCodeForm
+                        phone={phoneSent.phone}
+                        sent={phoneSent.sent}
+                        submitLabel="Criar conta"
+                        submittingLabel="A criar conta..."
+                        onSubmit={handleConfirmWhatsApp}
+                        onNotOnWhatsApp={handleNotOnWhatsApp}
+                        onChangeNumber={() => switchMethod("whatsapp")}
+                    />
+                )}
+            </div>
+        );
+    }
+
     return (
         <div className="w-md max-w-[calc(100vw-32px)] bg-rede-surface p-6">
 
             <div className="w-full h-auto flex flex-col items-center gap-4">
                 <Heading className={`text-rede-white ${customBlur.className} text-[48px] leading-14`}>Criar conta</Heading>
                 <Text className="text-[14px] leading-5 font-medium">Crie sua conta na REDE PALOP+TL</Text>
-
-                <div className='w-full grid grid-cols-2 gap-3 mt-2'>
-                    <div className={`h-2 rounded-full bg-rede-yellow`} key={"fjfddckv"} />
-                    <div className={`h-2 rounded-full 'bg-rede-white/20`} key={"fjfdsckv"} />
-                </div>
-                <Text className="text-[14px] leading-5 font-bold text-rede-yellow">
-                    Passo 1 de 2: {register.profileData.accountType === 'individual' ? 'Perfil Individual' : 'Perfil Empresa'}
-                </Text>
             </div>
+
+            {whatsApp.enabled && (
+                <AuthMethodTabs
+                    className="mt-6"
+                    label="Criar conta com"
+                    value={method}
+                    onChange={switchMethod}
+                    whatsAppUnavailable={whatsApp.limitReached}
+                    unavailableText="O registo por WhatsApp está indisponível de momento. Use o email."
+                />
+            )}
 
             <form className='w-full h-auto mt-6' onSubmit={handleSubmit}>
                 <div className='w-full flex flex-col gap-6'>
-                    <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
-                        <Button
-                            type='button'
-                            variant={register.profileData.accountType === 'individual' ? 'primary' : 'secondary'}
-                            icon={<UserRound width={14} height={14} />}
-                            className={register.profileData.accountType === 'individual' ? 'text-rede-surface' : ''}
-                            containerClassName='w-full'
-                            onClick={() => updateAccountType('individual')}
-                        >
-                            Individual
-                        </Button>
-                        <Button
-                            type='button'
-                            variant={register.profileData.accountType === 'company' ? 'primary' : 'secondary'}
-                            icon={<Building2 width={14} height={14} />}
-                            className={register.profileData.accountType === 'company' ? 'text-rede-surface' : ''}
-                            containerClassName='w-full'
-                            onClick={() => updateAccountType('company')}
-                        >
-                            Empresa
-                        </Button>
-                    </div>
-
-                    {register.profileData.accountType === 'company' && (
-                        <div className='flex flex-col gap-2'>
-                            <label className='text-[20px] leading-7'>Tipo de entidade</label>
-                            <Select
-                                variant={"secondary"}
-                                options={companyTypeOptions}
-                                value={register.profileData.companyType}
-                                onChange={(value) => setRegister((lastState) => ({ ...lastState, profileData: { ...lastState.profileData, companyType: value as CompanyType } }))}
-                            />
-                        </div>
-                    )}
-
+                    {/* Uma conta e sempre Individual. Empresas, festivais e instituicoes
+                        criam-se depois, em Perfis Associados. */}
                     <div className='flex flex-col gap-2'>
                         <label className='text-[20px] leading-7' htmlFor='nameField'>Nome</label>
                         <Input variant={"secondary"} placeholder='Seu nome' className='w-full' id='nameField' value={register.name} onChange={(event) => setRegister((lastState) => ({ ...lastState, name: event.target.value }))} />
                     </div>
 
-                    <div className='flex flex-col gap-2'>
-                        <label className='text-[20px] leading-7' htmlFor='emailField'>Email</label>
-                        <Input variant={"secondary"} type='email' placeholder='seu@email.com' className='w-full' id='emailField' value={register.email} readOnly={register.loginType === "google"} onChange={(event) => setRegister((lastState) => ({ ...lastState, email: event.target.value }))} />
-                    </div>
+                    {method === "whatsapp" ? (
+                        <div className='flex flex-col gap-2'>
+                            <label className='text-[20px] leading-7' htmlFor='phoneField'>Número de WhatsApp</label>
+                            <PhoneInput id='phoneField' value={phone} onChange={setPhone} />
+                            <Text className='text-[12px] leading-4 text-rede-white/60'>
+                                Enviamos um código de confirmação por WhatsApp para este número.
+                            </Text>
+                        </div>
+                    ) : (
+                        <div className='flex flex-col gap-2'>
+                            <label className='text-[20px] leading-7' htmlFor='emailField'>Email</label>
+                            <Input variant={"secondary"} type='email' placeholder='seu@email.com' className='w-full' id='emailField' value={register.email} readOnly={register.loginType === "google"} onChange={(event) => setRegister((lastState) => ({ ...lastState, email: event.target.value }))} />
+                        </div>
+                    )}
 
                     {googleProfile && (
                         <div className='flex items-center gap-3 rounded-lg border border-rede-white/20 p-3'>
@@ -362,9 +473,9 @@ export const Signup: React.FC = () => {
                         />
                         <Text id='termsAgreementText' as='div' className='text-[14px] leading-5 font-medium'>
                             <label htmlFor='acceptedTermsField' className='cursor-pointer'>Aceito</label>&nbsp;
-                            <Link href={termsHref} target='_blank' className='text-rede-yellow'>Termos de Uso</Link>
+                            <Link href={termsHref} target='_blank' className='text-rede-yellow'>Termos de utilização</Link>
                             &nbsp;e&nbsp;
-                            <Link href={privacyHref} target='_blank' className='text-rede-yellow'>Política de Privacidade</Link>
+                            <Link href={privacyHref} target='_blank' className='text-rede-yellow'>Política de privacidade</Link>
                         </Text>
                     </div>
 
@@ -373,7 +484,9 @@ export const Signup: React.FC = () => {
                     }
 
                     <Button type='submit' containerClassName='w-full' className='text-rede-surface' icon={<ChevronRight width={14} height={14} />} iconPosition='right' disabled={!canAdvance || isSubmitting}>
-                        {isSubmitting ? "A criar conta..." : "Avançar"}
+                        {method === "whatsapp"
+                            ? (isSubmitting ? "A enviar código..." : "Receber código")
+                            : (isSubmitting ? "A criar conta..." : "Avançar")}
                     </Button>
 
                     {!googleProfile &&

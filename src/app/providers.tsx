@@ -1,6 +1,7 @@
 "use client";
 
 import { AuthProvider } from "@/components/contexts/AuthContext";
+import { PdfViewerProvider } from "@/components/contexts/PdfViewerContext";
 import { SiteSettingsProvider } from "@/components/contexts/SiteSettingsContext";
 import { TaxonomyProvider } from "@/components/contexts/TaxonomyContext";
 import type { TaxonomyTerm } from "@/lib/taxonomy";
@@ -18,7 +19,7 @@ export default function Providers({ children, taxonomyTerms, siteSettings }: Pro
         <TaxonomyProvider initialTerms={taxonomyTerms}>
             <SiteSettingsProvider initialSettings={siteSettings}>
                 <AuthProvider>
-                    {children}
+                    <PdfViewerProvider>{children}</PdfViewerProvider>
                 </AuthProvider>
             </SiteSettingsProvider>
         </TaxonomyProvider>

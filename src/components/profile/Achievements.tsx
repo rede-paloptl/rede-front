@@ -9,6 +9,7 @@ import { Text } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/select";
+import { HiddenSectionNotice, SectionVisibility } from "./SectionVisibility";
 
 type EntryType = "Festival" | "Categoria" | "Premio" | "Exibicao";
 
@@ -192,6 +193,8 @@ type AchievementsProps = {
   onSaveAchievements?: (
     achievements: AchievementEntry[],
   ) => boolean | Promise<boolean>;
+  isHidden?: boolean;
+  onVisibilityChange?: (isVisible: boolean) => void;
 };
 
 export const Achievements: React.FC<AchievementsProps> = ({
@@ -200,6 +203,8 @@ export const Achievements: React.FC<AchievementsProps> = ({
   films = [],
   isSaving = false,
   onSaveAchievements,
+  isHidden = false,
+  onVisibilityChange,
 }) => {
   // null: nenhum formulario aberto. Sem "Editar" geral: cada entrada abre o seu.
   const [formEntry, setFormEntry] = useState<AchievementEntry | null>(null);
@@ -271,6 +276,8 @@ export const Achievements: React.FC<AchievementsProps> = ({
     if (formEntry?.id === entry.id) closeForm();
   };
 
+  if (isHidden && !isAuthenticated) return null;
+
   return (
     <section className="h-auto w-full">
       <div className="relative mx-auto flex h-auto min-h-90 w-full max-w-[1920px] items-center justify-center">
@@ -281,9 +288,15 @@ export const Achievements: React.FC<AchievementsProps> = ({
             >
               Festivais, Prémios e Exibições
             </Heading>
+
+            {isAuthenticated && onVisibilityChange && (
+              <SectionVisibility title="Festivais, Prémios e Exibições" isHidden={isHidden} disabled={isSaving} onChange={onVisibilityChange} />
+            )}
           </div>
 
-          <div className="flex gap-5">
+          {isHidden && <HiddenSectionNotice />}
+
+          <div className={isHidden ? "hidden" : "flex gap-5"}>
             <div className="w-full bg-transparent text-rede-white">
               {data.length > 0 ? (
                 <div className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 sm:gap-y-0">
@@ -343,7 +356,7 @@ export const Achievements: React.FC<AchievementsProps> = ({
           </div>
 
           {isAuthenticated && (
-            <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-2">
+            <div className={isHidden ? "hidden" : "mt-6 grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-2"}>
               {formEntry ? (
                 <EntryForm
                   entry={formEntry}

@@ -2,6 +2,7 @@
 
 import { api } from "@/lib/api";
 import type { FilePurpose, StoredFile } from "@/types/File";
+import { getActiveProfileId } from "@/lib/activeProfile";
 
 export type UploadFileResponseType = {
   error?: string;
@@ -48,7 +49,8 @@ export const uploadFile = async (
       "/api/v1/files/upload",
       formData,
       {
-        params: { purpose },
+        // Com um perfil associado activo, a imagem fica guardada nesse perfil.
+        params: { purpose, profileId: getActiveProfileId() },
         // Sem isto o axios usa o application/json da instancia e converte o
         // FormData em JSON. O browser acrescenta o boundary sozinho.
         headers: { "Content-Type": "multipart/form-data" },

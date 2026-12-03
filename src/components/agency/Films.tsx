@@ -2,10 +2,14 @@
 
 import { useMemo } from 'react'
 import { ArrowRight } from 'lucide-react'
+import { getAgencyFilms } from '@/actions/agencyFilms'
+import { useSiteSettings } from '@/components/contexts/SiteSettingsContext'
+import { usePublicContent } from '@/hooks/usePublicContent'
+import { filmCoverOrPlaceholder } from '@/lib/siteSettings'
 import { FilterSidebar } from '@/components/agency/FilterSidebar'
+import { ContentState } from '../ContentState'
 import { Button } from '../ui/button'
 import { filterFilms, getFilmYearOptions } from './actions'
-import { films } from './data'
 import { Tag } from '../ui/tag'
 import { Text } from '../ui/text'
 import { getFilmTagHref, useFilmFilters } from './useFilmFilters'
@@ -24,20 +28,24 @@ export type FilmType = {
 
 const FilmsContent: React.FC = () => {
   const { filters, setFilters, clearFilters } = useFilmFilters()
+  const { placeholders } = useSiteSettings()
+  const { data, isLoading, error, retry } = usePublicContent(getAgencyFilms)
 
-  const yearOptions = useMemo(() => getFilmYearOptions(films), [])
-  const results = useMemo(() => filterFilms(films, filters), [filters])
-
+  const films = useMemo(() => data ?? [], [data])
+  const yearOptions = useMemo(() => getFilmYearOptions(films), [films])
+  const results = useMemo(() => filterFilms(films, filters), [films, filters])
 
   return (
     <section className="h-auto w-full">
       <div className="mx-auto h-auto w-full max-w-360">
         <div className="mt-8 flex items-center justify-end px-4 sm:px-6 lg:mt-15 lg:px-0">
           <div className="flex justify-end gap-3 py-4 lg:px-6">
-            <Text className="text-[14px] leading-4">
-              {results.length}{' '}
-              {results.length === 1 ? 'resultado' : 'resultados'}
-            </Text>
+            {!isLoading && !error && (
+              <Text className="text-[14px] leading-4">
+                {results.length}{' '}
+                {results.length === 1 ? 'resultado' : 'resultados'}
+              </Text>
+            )}
           </div>
         </div>
 
@@ -50,6 +58,12 @@ const FilmsContent: React.FC = () => {
           />
 
           <div className="flex min-w-0 flex-1 flex-col gap-4 px-4 pb-6 sm:px-6">
+            {isLoading && (
+              <ContentState variant="loading" message="A carregar filmes…" className="text-rede-gray" />
+            )}
+
+            {error && <ContentState variant="error" message={error} onRetry={retry} />}
+
             {results.map((film) => (
               <article
                 key={film.id}
@@ -57,7 +71,7 @@ const FilmsContent: React.FC = () => {
               >
                 <div className="h-52 w-full shrink-0 sm:h-auto sm:w-[42%]">
                   <img
-                    src={film.thumbnail}
+                    src={filmCoverOrPlaceholder(film.thumbnail, placeholders.filmCoverUrl)}
                     alt={`Imagem de capa do filme ${film.title}`}
                     className="h-full w-full object-cover"
                   />
@@ -75,11 +89,13 @@ const FilmsContent: React.FC = () => {
                         />
                       ))}
 
-                      <Tag
-                        href={`/agency?year=${encodeURIComponent(film.year)}`}
-                        label={film.year}
-                        className="bg-rede-bg-600"
-                      />
+                      {film.year && (
+                        <Tag
+                          href={`/agency?year=${encodeURIComponent(film.year)}`}
+                          label={film.year}
+                          className="bg-rede-bg-600"
+                        />
+                      )}
                     </div>
 
                     <h3 className="break-words text-2xl font-semibold leading-tight text-rede-white sm:text-[26px] lg:text-3xl">
@@ -104,9 +120,11 @@ const FilmsContent: React.FC = () => {
               </article>
             ))}
 
-            {results.length === 0 && (
+            {!isLoading && !error && results.length === 0 && (
               <div className="flex min-h-56 items-center justify-center px-4 text-center text-rede-white">
-                Nenhum filme encontrado para os filtros selecionados.
+                {films.length === 0
+                  ? 'Ainda não há filmes no catálogo.'
+                  : 'Nenhum filme encontrado para os filtros selecionados.'}
               </div>
             )}
           </div>

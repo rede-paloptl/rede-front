@@ -13,11 +13,13 @@ import type { GoogleSignInResult } from '@/lib/googleAuth';
 import { GoogleSignInButton } from './Auth/GoogleSignInButton';
 import { TURNSTILE_SITE_KEY, TurnstileHandle, TurnstileWidget } from './Auth/TurnstileWidget';
 import { SESSION_EXPIRED_MESSAGE } from '@/actions/constants';
-import { useSiteSettings } from "@/components/contexts/SiteSettingsContext";
+import { getWhatsAppAvailability } from '@/actions/authentication';
+import { AuthMethodTabs, type AuthMethod } from './Auth/AuthMethodTabs';
+import { AuthBackground } from './Auth/AuthBackground';
+import { emptyPhone, isPhoneComplete, PhoneInput, toE164, type PhoneValue } from '@/components/ui/phone-input';
 
 
 export const Login: React.FC = () => {
-    const { auth } = useSiteSettings();
     const [message, setMessage] = useState("");
     const { signInUsingEmailAndPassword, signInUsingGoogle } = useAuth();
     const [isError, setIsError] = useState(false);
@@ -26,6 +28,26 @@ export const Login: React.FC = () => {
     const [googleLoading, setGoogleLoading] = useState(false);
 
     const [email, setEmail] = useState<string>("");
+    // Contas por email ou por numero de WhatsApp: o seletor so aparece com o WhatsApp ligado.
+    const [method, setMethod] = useState<AuthMethod>("email");
+    const [phone, setPhone] = useState<PhoneValue>(emptyPhone);
+    const [isWhatsAppEnabled, setIsWhatsAppEnabled] = useState(false);
+
+    useEffect(() => {
+        let isCurrent = true;
+
+        // O limite mensal so trava o envio de codigos; entrar com o numero funciona sempre.
+        void getWhatsAppAvailability().then(({ enabled }) => {
+            if (isCurrent) setIsWhatsAppEnabled(enabled);
+        });
+
+        return () => {
+            isCurrent = false;
+        };
+    }, []);
+
+    const identifier = method === "whatsapp" ? toE164(phone) : email.trim();
+    const hasIdentifier = method === "whatsapp" ? isPhoneComplete(phone) : email.trim().length > 0;
     const [password, setPassword] = useState<string>("");
     const [sessionNotice, setSessionNotice] = useState("");
     const [turnstileToken, setTurnstileToken] = useState("");
@@ -57,10 +79,10 @@ export const Login: React.FC = () => {
         event.preventDefault();
         setSessionNotice("");
 
-        if (email.length === 0 || password.length === 0) {
+        if (!hasIdentifier || password.length === 0) {
             setIsError(true);
             setShowMessaage(true);
-            setMessage("Preencha todos os campos.");
+            setMessage(method === "whatsapp" && password.length > 0 ? "Indique o número de WhatsApp com o indicativo do país." : "Preencha todos os campos.");
 
             setTimeout(() => {
                 setShowMessaage(false);
@@ -94,7 +116,7 @@ export const Login: React.FC = () => {
         }
 
         try {
-            const responseData = await signInUsingEmailAndPassword(email, password, turnstileToken);
+            const responseData = await signInUsingEmailAndPassword(identifier, password, turnstileToken);
 
             if (responseData?.error) {
                 // O token ja foi gasto nesta tentativa: pede um novo.
@@ -183,23 +205,37 @@ export const Login: React.FC = () => {
     }
 
     return (
-        <div
-            className="w-full h-screen bg-cover bg-center flex items-center justify-center"
-            style={{ backgroundImage: `url("${auth.loginImageUrl}")` }}
-        >
-            <div className="w-md hh-173.25 bg-rede-surface p-6">
+        <AuthBackground variant="login">
+            <div className="w-md max-w-[calc(100vw-32px)] bg-rede-surface p-6">
                 <div className="w-full h-auto flex flex-col items-center gap-6">
                     <Heading className={`text-rede-white ${customBlur.className} text-[48px] leading-14`}>Login</Heading>
                     <Text className="text-[14px] leading-5 font-medium">Acesse sua conta na REDE PALOP+TL</Text>
                 </div>
 
                 <div className='w-full h-auto'>
-                    <form onSubmit={handleSigin}>
+                    {isWhatsAppEnabled && (
+                        <AuthMethodTabs
+                            className="mt-6"
+                            label="Entrar com"
+                            value={method}
+                            onChange={setMethod}
+                            unavailableText=""
+                        />
+                    )}
+
+                    <form onSubmit={handleSigin} className='mt-6'>
                         <div className='w-full flex flex-col gap-6'>
-                            <div className='flex flex-col gap-2'>
-                                <label className='text-[20px] leading-7' htmlFor='emailField'>Email</label>
-                                <Input value={email} type='email' variant={"secondary"} placeholder='seu@email.com' className='w-full' id='emailField' onChange={({ target }) => setEmail(target.value)} />
-                            </div>
+                            {method === "whatsapp" ? (
+                                <div className='flex flex-col gap-2'>
+                                    <label className='text-[20px] leading-7' htmlFor='phoneField'>Número de WhatsApp</label>
+                                    <PhoneInput id='phoneField' value={phone} onChange={setPhone} />
+                                </div>
+                            ) : (
+                                <div className='flex flex-col gap-2'>
+                                    <label className='text-[20px] leading-7' htmlFor='emailField'>Email</label>
+                                    <Input value={email} type='email' autoComplete='username' variant={"secondary"} placeholder='seu@email.com' className='w-full' id='emailField' onChange={({ target }) => setEmail(target.value)} />
+                                </div>
+                            )}
 
                             <div className='flex flex-col gap-2'>
                                 <label className='text-[20px] leading-7' htmlFor='passField'>Password</label>
@@ -250,7 +286,7 @@ export const Login: React.FC = () => {
 
                 </div>
             </div>
-        </div>
+        </AuthBackground>
     )
 }
 

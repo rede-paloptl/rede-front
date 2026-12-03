@@ -13,12 +13,15 @@ import { Heading } from "@/components/ui/heading"
 import { Tag } from "@/components/ui/tag"
 import { customBlur } from "@/app/fonts"
 import { socialFields } from "@/components/Auth/data"
+import { PhoneField } from "@/components/ui/phone-input"
 import { getCoreSkillOptions, toSkillId, toSkillLabel } from "../Bio/SectionEditSkills"
-import { Film, GlobeIcon, Mail, MonitorPlay, Music2, PhoneIcon, X } from "lucide-react"
+import { Film, GlobeIcon, Mail, MonitorPlay, Music2, X } from "lucide-react"
 import Facebook from "@/icons/Facebook"
 import Instagram from "@/icons/Instagram"
 import Linkedin from "@/icons/Linkedin"
 import { useSiteSettings } from "@/components/contexts/SiteSettingsContext";
+import { toSocialUrl } from "@/lib/profileValidation";
+import { profileImagePlaceholder } from "@/lib/profilePlaceholder";
 
 type ProfileData = User["profileData"];
 
@@ -72,41 +75,6 @@ const buildContactsDraft = (profileData: ProfileData): ContactsDraft => ({
   professionalPhone: profileData.professionalPhone ?? "",
   socialLinks: { ...(profileData.socialLinks ?? {}) },
 });
-
-// Aceita o que a pessoa escrever: um endereço completo fica como está, um
-// "@nome" vira o perfil da rede respetiva e um domínio solto ganha o https://.
-const socialDomains: Record<SocialNetwork, string> = {
-  website: "",
-  facebook: "facebook.com",
-  instagram: "instagram.com",
-  linkedin: "linkedin.com/in",
-  youtube: "youtube.com",
-  tiktok: "tiktok.com",
-  imdb: "imdb.com/name",
-};
-
-// O YouTube e o TikTok mantêm o @ no endereço (youtube.com/@canal); as outras
-// redes usam só o nome.
-const networksThatKeepHandlePrefix: SocialNetwork[] = ["tiktok", "youtube"];
-
-const toSocialUrl = (network: SocialNetwork, value: string) => {
-  const trimmedValue = value.trim();
-
-  if (!trimmedValue) return "";
-  if (/^https?:\/\//i.test(trimmedValue)) return trimmedValue;
-
-  const domain = socialDomains[network];
-
-  if (trimmedValue.startsWith("@") && domain) {
-    const handle = networksThatKeepHandlePrefix.includes(network)
-      ? trimmedValue
-      : trimmedValue.slice(1);
-
-    return `https://${domain}/${handle}`;
-  }
-
-  return `https://${trimmedValue}`;
-};
 
 // Devolve sempre o objeto, mesmo vazio: enviar undefined faria o JSON perder o
 // campo e apagar todas as redes deixaria de ter efeito.
@@ -226,7 +194,7 @@ export const EditProfile: React.FC<EditProfileType> = ({
         <Image
           width={212}
           height={212}
-          src={profileData.imageUrl || profile?.imageUrl || placeholders.profileImageUrl}
+          src={profileData.imageUrl || profile?.imageUrl || profileImagePlaceholder(profileData, placeholders.profileImageUrl)}
           alt={profile?.name || 'Perfil'}
           className='w-full h-full object-cover'
         />
@@ -369,16 +337,10 @@ export const EditProfile: React.FC<EditProfileType> = ({
               <label className={fieldLabelClassName} htmlFor='professionalPhoneField'>
                 Telefone profissional
               </label>
-              <Input
+              <PhoneField
                 id='professionalPhoneField'
-                variant={"secondary"}
-                type='tel'
-                icon={<PhoneIcon width={16} height={16} />}
-                iconPosition='left'
-                placeholder='+244 900 000 000'
                 value={contacts.professionalPhone}
-                onChange={(event) => updateContact("professionalPhone", event.target.value)}
-                className='bg-transparent'
+                onChange={(value) => updateContact("professionalPhone", value)}
               />
             </div>
           </div>

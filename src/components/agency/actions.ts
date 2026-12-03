@@ -29,9 +29,6 @@ export const defaultFilmFilters: FilmFilters = {
   year: '',
 }
 
-// Local, static-data implementation of the film catalog search. Keeps the
-// same (films, filters) -> FilmType[] shape a real API call would have, so
-// swapping this for a fetch to the backend later is a drop-in replacement.
 export function filterFilms(films: FilmType[], filters: FilmFilters): FilmType[] {
   const search = filters.search.trim().toLowerCase()
 
@@ -54,6 +51,6 @@ export function filterFilms(films: FilmType[], filters: FilmFilters): FilmType[]
 }
 
 export function getFilmYearOptions(films: FilmType[]): SelectItemType[] {
-  const years = Array.from(new Set(films.map((film) => film.year))).sort((a, b) => Number(b) - Number(a))
+  const years = Array.from(new Set(films.map((film) => film.year).filter(Boolean))).sort((a, b) => Number(b) - Number(a))
   return years.map((year) => ({ label: year, value: year }))
 }

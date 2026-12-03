@@ -6,6 +6,7 @@ import { useSiteSettings } from "@/components/contexts/SiteSettingsContext";
 import type { PartnerGroup as PartnerGroupSettings, PartnerLogo } from "@/types/SiteSettings";
 
 import { Text } from "../ui/text";
+import { PartnersCarousel } from "./PartnersCarousel";
 
 const LOGO_SIZE = {
   width: 200,
@@ -114,7 +115,11 @@ export function Partners() {
 
   return (
     <section className="bg-rede-white py-12 sm:py-14 lg:py-16">
-      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-10 px-4 sm:px-6 lg:gap-6 xl:px-0">
+      <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:hidden">
+        <PartnersCarousel groups={partners.groups} />
+      </div>
+
+      <div className="mx-auto hidden w-full max-w-[1440px] flex-col gap-10 px-4 sm:px-6 lg:flex lg:gap-6 xl:px-0">
         {rows.map((row) => (
           <div
             key={row.id}
@@ -128,14 +133,14 @@ export function Partners() {
       </div>
         <br/>
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-2 px-4 sm:px-6 lg:gap-6 xl:px-0">
-        <Text className="text-[12px] text-rede-surface text-center font-semibold">DECLARAÇÕES DE RESPONSABILIDADE</Text>
-        <Text className="text-[12px] text-rede-surface text-center">
+        <Text className="text-[12px] text-rede-surface text-left font-semibold lg:text-center">DECLARAÇÕES DE RESPONSABILIDADE</Text>
+        <Text className="text-[12px] text-rede-surface text-left lg:text-center">
 
           
           Esta plataforma foi produzida pela AAMCM - Associação dos Amigos do Museu do Cinema em Moçambique e seus parceiros de implementação, para a iniciativa REDE de Cinema e Audiovisual PALOP+TL, com apoio financeiro do Camões - Instituto da Cooperação e da Língua, I.P., através do programa PROCERIS. Todas as informações e opiniões aqui expressas são da inteira responsabilidade dos/as autores/as, e não representam a posição do Camões, I.P.
         </Text>
 
-        <Text className="text-[12px] text-rede-surface text-center">
+        <Text className="text-[12px] text-rede-surface text-left lg:text-center">
           Esta plataforma teve  apoio adicional do Cultiv&apos;arte - financiado pela União Europeia, implementado pela Expertise France em parceria com o Ministério da Educação e Cultura de Moçambique. O seu conteúdo é da exclusiva responsabilidade do Beneficiário e não pode, de forma alguma, ser considerado como refletindo as opiniões da Expertise France e do Doador.
         </Text>
       </div>

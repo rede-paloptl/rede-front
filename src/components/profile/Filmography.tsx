@@ -17,6 +17,7 @@ import {
 import type { ProfileTypeSource } from "@/components/network/data";
 
 import { FilmDetailsModal } from "./FilmDetailsModal";
+import { HiddenSectionNotice, SectionVisibility } from "./SectionVisibility";
 import { LEGACY_FILM_PLACEHOLDER } from "@/lib/siteSettings";
 
 // Gravado como capa de um filme sem imagem; ao mostrar, vale a do painel.
@@ -120,6 +121,8 @@ type FilmographyProps = {
   onSaveFilms?: (
     films: ProfileFilm[],
   ) => Promise<boolean> | boolean;
+  isHidden?: boolean;
+  onVisibilityChange?: (isVisible: boolean) => void;
 };
 
 /**
@@ -134,6 +137,8 @@ export const Filmography: React.FC<FilmographyProps> = ({
   profile,
   isSaving = false,
   onSaveFilms,
+  isHidden = false,
+  onVisibilityChange,
 }) => {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingFilmId, setEditingFilmId] = useState<string | null>(
@@ -208,19 +213,27 @@ export const Filmography: React.FC<FilmographyProps> = ({
     setIsFormOpen(false);
   };
 
+  if (isHidden && !isAuthenticated) return null;
+
   return (
     <section className="h-auto w-full bg-rede-bg">
       <div className="relative mx-auto flex h-auto min-h-90 w-full max-w-[1920px] items-center justify-center">
         <div className="h-auto w-full max-w-360 px-4 py-14 sm:px-6 sm:py-16 lg:px-0 lg:pb-20 lg:pt-20">
-          <div className="mb-6 flex flex-col gap-4 border-b border-rede-white/20 pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mb-6 flex flex-wrap items-center gap-4 border-b border-rede-white/20 pb-4">
             <div className="flex min-w-0 items-center gap-4">
               <Heading className={`${customBlur.className} text-[48px] leading-12`}>
                 Filmografia
               </Heading>
             </div>
+
+            {isAuthenticated && onVisibilityChange && (
+              <SectionVisibility title="Filmografia" isHidden={isHidden} disabled={isSaving} onChange={onVisibilityChange} />
+            )}
           </div>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+          {isHidden && <HiddenSectionNotice />}
+
+          <div className={isHidden ? "hidden" : "grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3"}>
             {data.length > 0
               ? data.map((film) => (
                 <FilmCardLocal

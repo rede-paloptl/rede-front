@@ -40,7 +40,7 @@ export const CommunicationAndVisibilityStrategy: React.FC = () => {
           </Text>
 
 
-          <Link href={about.strategyPdfUrl} target="_blank" rel="noopener noreferrer">
+          <Link href={about.strategyPdfUrl} data-pdf-title="Estratégia de Comunicação e Visibilidade" target="_blank" rel="noopener noreferrer">
             <Button
               className="w-full sm:max-w-[200px]"
               variant="primary"

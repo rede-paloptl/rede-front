@@ -11,6 +11,7 @@ import { getTaxonomy, type TaxonomyKind } from "@/lib/taxonomy";
 import { X } from "lucide-react";
 import { Dispatch, SetStateAction, useMemo } from "react";
 import { Text } from "@/components/ui/text";
+import { HiddenSectionNotice, SectionVisibility } from "../SectionVisibility";
 
 type ProfileData = User["profileData"];
 
@@ -47,6 +48,8 @@ type SectionEditSkillsProps = {
     skills?: string[];
     isSaving?: boolean;
     onSaveSkills?: (skills: string[]) => void | Promise<void>;
+    isHidden?: boolean;
+    onVisibilityChange?: (isVisible: boolean) => void;
 }
 
 /**
@@ -59,6 +62,8 @@ export const SectionEditSkills: React.FC<SectionEditSkillsProps> = ({
     skills = [],
     isSaving = false,
     onSaveSkills,
+    isHidden = false,
+    onVisibilityChange,
 }) => {
     const skillIds = useMemo(() => skills.map(toSkillId), [skills]);
 
@@ -81,13 +86,18 @@ export const SectionEditSkills: React.FC<SectionEditSkillsProps> = ({
 
     return (
         <div className="flex h-auto w-full flex-col lg:w-1/2">
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4">
                 <Heading className={`${customBlur.className} text-[32px] leading-9 sm:text-[40px] sm:leading-11 lg:text-[48px] lg:leading-12`}>
                     Competências
                 </Heading>
+                {isAuthenticated && onVisibilityChange && (
+                    <SectionVisibility title="Competências" isHidden={isHidden} disabled={isSaving} onChange={onVisibilityChange} />
+                )}
             </div>
 
-            <div className="w-full flex flex-col gap-4">
+            {isHidden && <div className="mt-5"><HiddenSectionNotice /></div>}
+
+            <div className={isHidden ? "hidden" : "w-full flex flex-col gap-4"}>
                 <div className="flex flex-wrap gap-2.5 pt-5 pb-5 border-b border-b-white/900">
                     {skills.length > 0 ? skills.map((skill) => (
                         <Tag key={skill} className="flex gap-1 items-center">

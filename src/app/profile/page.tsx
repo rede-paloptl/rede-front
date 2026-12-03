@@ -1,16 +1,25 @@
 "use client"
 
-import { getLoggedUser, updateLoggedUser, type GetLoggedUserResponseType } from "@/actions/users";
+import {
+    getAssociatedProfile,
+    getLoggedUser,
+    updateAssociatedProfile,
+    updateLoggedUser,
+    type GetLoggedUserResponseType,
+    type UpdateUserInput,
+} from "@/actions/users";
 import Footer from "@/components/Footer";
 import { TopBar } from "@/components/TopBar";
 import { Achievements } from "@/components/profile/Achievements";
 import { Bio } from "@/components/profile/Bio";
 import { Filmography } from "@/components/profile/Filmography";
+import { Portfolio } from "@/components/profile/Portfolio";
+import { isSectionHidden, withSectionVisibility } from "@/lib/profileSections";
 import { Hero } from "@/components/profile/Hero";
 import { OutsideAgency } from "@/components/profile/OutsideAgency";
 import { AssociatedNews } from "@/components/profile/AssociatedNews";
 import { useAuth } from "@/hooks/useAuth";
-import { ProfileFilm, User } from "@/types/User";
+import { LoggedUser, ProfileFilm, ProfileSection, User } from "@/types/User";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type ProfileData = User["profileData"];
@@ -85,16 +94,30 @@ const sanitizeProfileDataForSave = (
 type ProfileContentProps = {
     isAuthenticated: boolean;
     profile: User | null;
+    /** Perfil associado em edicao. Ausente = a propria conta (/users/me). */
+    activeProfileId?: string;
     updateLoggedUserData: (data: User) => void;
     expireSession: (message?: string) => void;
+    /** O perfil associado ja nao existe (apagado noutro separador, por ex.). */
+    onProfileNotFound: () => void;
 };
 
 const ProfileContent: React.FC<ProfileContentProps> = ({
     isAuthenticated,
     profile,
+    activeProfileId,
     updateLoggedUserData,
     expireSession,
+    onProfileNotFound,
 }) => {
+    // A mesma pagina edita a conta ou o perfil associado activo.
+    const loadProfile = useCallback(
+        () => activeProfileId ? getAssociatedProfile(activeProfileId) : getLoggedUser(),
+        [activeProfileId],
+    );
+    const saveProfile = (data: UpdateUserInput) =>
+        activeProfileId ? updateAssociatedProfile(activeProfileId, data) : updateLoggedUser(data);
+
     const [message, setMessage] = useState("");
     const [isSaving, setIsSaving] = useState(false);
     const [profileData, setProfileData] = useState<ProfileData>(() => hydrateProfileData(profile));
@@ -112,10 +135,15 @@ const ProfileContent: React.FC<ProfileContentProps> = ({
     const savedProfileDataRef = useRef<ProfileData>(profileData);
 
     const applyServerProfile = useCallback(
-        (response: GetLoggedUserResponseType) => {
+        (response: GetLoggedUserResponseType & { notFound?: boolean }) => {
             // O servidor rejeitou o token: nao adianta oferecer "tentar novamente".
             if (response.unauthorized) {
                 expireSession(response.message);
+                return;
+            }
+
+            if (activeProfileId && response.notFound) {
+                onProfileNotFound();
                 return;
             }
 
@@ -136,7 +164,7 @@ const ProfileContent: React.FC<ProfileContentProps> = ({
             setMessage("");
             setSyncStatus("ready");
         },
-        [updateLoggedUserData, expireSession],
+        [updateLoggedUserData, expireSession, activeProfileId, onProfileNotFound],
     );
 
     useEffect(() => {
@@ -144,7 +172,7 @@ const ProfileContent: React.FC<ProfileContentProps> = ({
 
         let isCurrent = true;
 
-        void getLoggedUser().then((response) => {
+        void loadProfile().then((response) => {
             if (!isCurrent) return;
 
             applyServerProfile(response);
@@ -153,12 +181,12 @@ const ProfileContent: React.FC<ProfileContentProps> = ({
         return () => {
             isCurrent = false;
         };
-    }, [isAuthenticated, applyServerProfile]);
+    }, [isAuthenticated, applyServerProfile, loadProfile]);
 
     const retrySync = () => {
         setSyncStatus("loading");
 
-        void getLoggedUser().then(applyServerProfile);
+        void loadProfile().then(applyServerProfile);
     };
 
     const saveProfileData = async (patch: Partial<ProfileData>, userPatch: Partial<Pick<User, "name">> = {}) => {
@@ -178,7 +206,7 @@ const ProfileContent: React.FC<ProfileContentProps> = ({
         // Enviamos apenas a seccao editada; o servidor funde com o resto do perfil.
         const profileDataPatch = sanitizeProfileDataForSave(patch, savedProfileDataRef.current);
 
-        const response = await updateLoggedUser({
+        const response = await saveProfile({
             ...userPatch,
             ...(Object.keys(profileDataPatch).length > 0
                 ? { profileData: profileDataPatch }
@@ -218,6 +246,10 @@ const ProfileContent: React.FC<ProfileContentProps> = ({
         return true;
     };
 
+    const changeVisibility = (section: ProfileSection, isVisible: boolean) => {
+        void saveProfileData({ hiddenSections: withSectionVisibility(profileData, section, isVisible) });
+    };
+
     return (
         <>
             {message && (
@@ -248,6 +280,15 @@ const ProfileContent: React.FC<ProfileContentProps> = ({
                 profileData={profileData}
                 isSaving={isSaving}
                 onSaveProfileData={saveProfileData}
+                onVisibilityChange={changeVisibility}
+            />
+            <Portfolio
+                isAuthenticated={isAuthenticated}
+                portfolioUrl={profileData.portfolioUrl}
+                isHidden={isSectionHidden(profileData, "portfolio")}
+                isSaving={isSaving}
+                onSavePortfolio={(portfolioUrl) => saveProfileData({ portfolioUrl })}
+                onVisibilityChange={(isVisible) => changeVisibility("portfolio", isVisible)}
             />
             <Filmography
                 isAuthenticated={isAuthenticated}
@@ -256,6 +297,8 @@ const ProfileContent: React.FC<ProfileContentProps> = ({
                 profile={profileData}
                 isSaving={isSaving}
                 onSaveFilms={(filmography) => saveProfileData({ filmography })}
+                isHidden={isSectionHidden(profileData, "filmography")}
+                onVisibilityChange={(isVisible) => changeVisibility("filmography", isVisible)}
             />
             <Achievements
                 isAuthenticated={isAuthenticated}
@@ -263,6 +306,8 @@ const ProfileContent: React.FC<ProfileContentProps> = ({
                 films={[...(profileData.filmography ?? []), ...(profileData.outsideAgency ?? [])]}
                 isSaving={isSaving}
                 onSaveAchievements={(achievements) => saveProfileData({ achievements })}
+                isHidden={isSectionHidden(profileData, "achievements")}
+                onVisibilityChange={(isVisible) => changeVisibility("achievements", isVisible)}
             />
             {/* <OutsideAgency
                 isAuthenticated={isAuthenticated}
@@ -277,9 +322,27 @@ const ProfileContent: React.FC<ProfileContentProps> = ({
 };
 
 export default function ProfilePage() {
-    const { user, isAuthenticated, updateLoggedUserData, expireSession } = useAuth();
-    const profile = user as User | null;
-    const profileKey = profile?.email ?? "guest";
+    const { user, isAuthenticated, updateLoggedUserData, expireSession, activeProfile, switchProfile } = useAuth();
+    // Com um perfil associado activo, e esse que se ve e edita.
+    const profile = (activeProfile ?? user) as User | null;
+    const profileKey = activeProfile?.id ?? profile?.email ?? "guest";
+
+    const activeProfileId = activeProfile?.id;
+
+    // Depende so do id: guardar o perfil activo actualiza o objecto, e um
+    // callback novo a cada gravacao voltava a disparar o carregamento.
+    const updateDisplayedProfile = useCallback(
+        (data: User) => {
+            if (activeProfileId) {
+                switchProfile(data as LoggedUser);
+            } else {
+                updateLoggedUserData(data);
+            }
+        },
+        [activeProfileId, switchProfile, updateLoggedUserData],
+    );
+
+    const handleProfileNotFound = useCallback(() => switchProfile(null), [switchProfile]);
 
     return (
         <main className="bg-rede-surface">
@@ -288,8 +351,10 @@ export default function ProfilePage() {
                 key={profileKey}
                 isAuthenticated={isAuthenticated}
                 profile={profile}
-                updateLoggedUserData={updateLoggedUserData}
+                activeProfileId={activeProfileId}
+                updateLoggedUserData={updateDisplayedProfile}
                 expireSession={expireSession}
+                onProfileNotFound={handleProfileNotFound}
             />
             <AssociatedNews />
             <Footer />

@@ -14,7 +14,7 @@ export default async function ConfirmAccountPage({ searchParams }: Props) {
 
     return (
         <main className="bg-rede-bg">
-            <AuthBackground variant="signup" className="w-full min-h-screen flex justify-center items-start md:items-center overflow-y-auto py-10 pt-28 pb-10">
+            <AuthBackground variant="signup">
                 <div className="w-md max-w-[calc(100vw-32px)] bg-rede-surface p-6">
                     <div className="w-full h-auto flex flex-col items-center gap-4 mb-8">
                         <Heading

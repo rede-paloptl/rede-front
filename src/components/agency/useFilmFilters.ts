@@ -3,31 +3,17 @@
 import { useCallback, useMemo } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 
-import { normalizeCountryValue, normalizeLabelKey } from '../network/filters'
+import { normalizeCountryValue } from '../network/filters'
 import { getTaxonomy } from '@/lib/taxonomy'
 import {
   agencyGenreKinds,
   defaultFilmFilters,
   FilmFilters,
-  getFilmYearOptions,
 } from './actions'
-import { films } from './data'
 
 type FilmFilterKey = keyof FilmFilters
 
 const urlFilterKeys = ['search', 'country', 'genre', 'year'] as const
-
-const optionMatches = (
-  option: { label: string; value: string },
-  value: string,
-) => {
-  const normalizedValue = normalizeLabelKey(value)
-
-  return (
-    normalizeLabelKey(option.value) === normalizedValue ||
-    normalizeLabelKey(option.label) === normalizedValue
-  )
-}
 
 const findCountryByValue = (value: string) => {
   const id = normalizeCountryValue(value)
@@ -41,8 +27,11 @@ const findGenreByValue = (value: string) => {
   return genre?.isActive ? { label: genre.label, value: genre.id } : undefined
 }
 
-const findYearByValue = (value: string) =>
-  getFilmYearOptions(films).find((year) => optionMatches(year, value))
+const findYearByValue = (value: string) => {
+  const year = value.trim()
+
+  return /^\d{4}$/.test(year) ? { label: year, value: year } : undefined
+}
 
 export const getFilmFiltersFromTag = (
   tag: string,
