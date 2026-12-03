@@ -59,8 +59,10 @@ export function filterOpportunities(
       if (!haystack.includes(search)) return false
     }
 
+    // "Todos" (definido no painel) = aberta a todos os países.
     if (
       filters.country &&
+      opportunity.country !== 'Todos' &&
       normalizeNewsValue(opportunity.country) !== normalizeNewsValue(filters.country)
     ) {
       return false
