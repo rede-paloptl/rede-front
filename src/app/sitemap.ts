@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getServerApiBaseUrl } from "@/lib/serverApi";
-import { listSharedNews, listSharedOpportunities } from "@/lib/shareContent";
+import { listSharedNews, listSharedOpportunities, listSharedPages } from "@/lib/shareContent";
 import { SITE_URL } from "@/lib/site";
 import type { User } from "@/types/User";
 import { normalizeUsername, reservedRoutes } from "./[username]/profile";
@@ -51,7 +51,7 @@ const getProfileEntries = async (): Promise<MetadataRoute.Sitemap> => {
 
 /** Noticias e oportunidades publicadas (a API so devolve essas). */
 const getContentEntries = async (): Promise<MetadataRoute.Sitemap> => {
-  const [news, opportunities] = await Promise.all([listSharedNews(), listSharedOpportunities()]);
+  const [news, opportunities, pages] = await Promise.all([listSharedNews(), listSharedOpportunities(), listSharedPages()]);
 
   return [
     ...news.map((item) => ({
@@ -59,6 +59,12 @@ const getContentEntries = async (): Promise<MetadataRoute.Sitemap> => {
       lastModified: item.publishedAt ? new Date(item.publishedAt) : undefined,
       changeFrequency: "monthly" as const,
       priority: 0.6,
+    })),
+    ...pages.map((page) => ({
+      url: `${SITE_URL}/${encodeURIComponent(page.slug)}`,
+      lastModified: page.updatedAt ? new Date(page.updatedAt) : undefined,
+      changeFrequency: "monthly" as const,
+      priority: 0.5,
     })),
     ...opportunities.map((item) => ({
       url: `${SITE_URL}/opportunity-details?id=${encodeURIComponent(item.id)}`,

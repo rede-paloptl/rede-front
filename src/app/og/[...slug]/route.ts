@@ -1,5 +1,5 @@
 import { ogImageResponse } from "@/lib/ogImage";
-import { getSharedNews, getSharedOpportunity } from "@/lib/shareContent";
+import { getSharedNews, getSharedOpportunity, getSharedPage } from "@/lib/shareContent";
 import { ensureSiteSettings } from "@/lib/siteSettings";
 import { heroPages, type HeroPage } from "@/types/SiteSettings";
 
@@ -13,6 +13,7 @@ type OgRouteContext = {
  *   /og/page/<pagina>.jpg         destaque de uma pagina (news, about, …)
  *   /og/news/<id>.jpg             imagem de uma noticia
  *   /og/opportunity/<id>.jpg      capa de uma oportunidade
+ *   /og/custom-page/<slug>.jpg    destaque de uma pagina criada no painel (/<slug>)
  * A imagem original sai sempre do painel ou do conteudo, nunca do pedido.
  */
 export async function GET(request: Request, { params }: OgRouteContext) {
@@ -43,6 +44,11 @@ export async function GET(request: Request, { params }: OgRouteContext) {
       return opportunity
         ? ogImageResponse([opportunity.cover, placeholders.opportunityImageUrl], request.url)
         : new Response(null, { status: 404 });
+    }
+
+    case "custom-page": {
+      const page = await getSharedPage(id);
+      return page ? ogImageResponse([page.heroImageUrl ?? undefined, heroes.fallbackImageUrl, seo.shareImageUrl], request.url) : new Response(null, { status: 404 });
     }
 
     default:
