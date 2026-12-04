@@ -13,7 +13,7 @@ type TeamMemberModalProps = {
 };
 
 
-const TeamMemberModal: React.FC<TeamMemberModalProps> = ({ member, onClose }) => {
+export const TeamMemberModal: React.FC<TeamMemberModalProps> = ({ member, onClose }) => {
   return (
     <Modal
       open={Boolean(member)}

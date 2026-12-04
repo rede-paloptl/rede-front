@@ -9,6 +9,8 @@ import { ogImagePath, ogImages } from "@/lib/ogImage";
 import { SITE_URL, toMetaDescription } from "@/lib/site";
 import { ensureSiteSettings } from "@/lib/siteSettings";
 import type { User } from "@/types/User";
+import { CustomPageView, customPageMetadata } from "@/components/pages/customPage";
+import { getSharedPage } from "@/lib/shareContent";
 import { ScrollToTop } from "./ScrollToTop";
 import {
   getCityLabel,
@@ -51,8 +53,17 @@ const buildDescription = (profile: User, siteName: string) => {
   );
 };
 
+/** Pagina do painel publicada com este endereco (ex: /recursos), ou null. */
+const loadCustomPage = async (username: string) => {
+  const slug = normalizeUsername(username);
+  return slug && !reservedRoutes.has(slug) ? getSharedPage(slug) : null;
+};
+
 export async function generateMetadata({ params }: PublicProfilePageProps): Promise<Metadata> {
   const { username } = await params;
+  const customPage = await loadCustomPage(username);
+  if (customPage) return customPageMetadata(customPage);
+
   const profile = await loadProfile(username).catch(() => null);
 
   if (!profile) {
@@ -156,6 +167,9 @@ const serializeJsonLd = (value: unknown) => JSON.stringify(value).replace(/</g, 
 
 export default async function PublicProfilePage({ params }: PublicProfilePageProps) {
   const { username } = await params;
+  const customPage = await loadCustomPage(username);
+  if (customPage) return <CustomPageView page={customPage} />;
+
   const profile = await loadProfile(username);
 
   if (!profile) {
