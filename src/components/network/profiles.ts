@@ -1,5 +1,5 @@
 import { NetworkUser } from '@/actions/users'
-import { getTaxonomy, type TaxonomyKind } from '@/lib/taxonomy'
+import { DIASPORA, getTaxonomy, isDiaspora, type TaxonomyKind } from '@/lib/taxonomy'
 
 import { ProfileType } from '../ProfileCard'
 import { getProfileTypeId } from './data'
@@ -96,8 +96,11 @@ export const toProfileCardData = (user: NetworkUser, index: number): ProfileType
   const country = normalizeCountryValue(profileData?.country)
   const city = profileData?.city ? taxonomy.id(profileData.city, ['city'], country || null) : ''
 
-  // O perfil so guarda pais e cidade; a provincia e a da cidade.
-  const province = taxonomy.ancestorOfKind(taxonomy.byId.get(city), 'region')?.id ?? ''
+  // O perfil so guarda pais e cidade; a regiao e a da cidade. Na Diaspora a
+  // regiao e a propria Diaspora.
+  const province = isDiaspora(city)
+    ? DIASPORA.value
+    : taxonomy.ancestorOfKind(taxonomy.byId.get(city), 'region')?.id ?? ''
 
   // Individual, ou o sub-tipo da conta de empresa (empresa, festival, instituicao).
   const type = getProfileTypeId(profileData)

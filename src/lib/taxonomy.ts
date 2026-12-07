@@ -123,7 +123,8 @@ function buildTaxonomy(terms: TaxonomyTerm[], version: number) {
 
   for (const country of countries) {
     const regions = childrenOf(country.id, 'region')
-    provincesByCountry[country.id] = optionsOf(regions)
+    // "Diáspora" fecha as regiões de cada país, com uma só localidade.
+    provincesByCountry[country.id] = [...optionsOf(regions), DIASPORA]
 
     const cities: Record<string, SelectItemType[]> = {}
     for (const region of regions) cities[region.id] = optionsOf(childrenOf(region.id, 'city'))
@@ -131,6 +132,7 @@ function buildTaxonomy(terms: TaxonomyTerm[], version: number) {
     // Cidades sem província (dados antigos) ficam debaixo do próprio país.
     const direct = childrenOf(country.id, 'city')
     if (direct.length > 0) cities[country.id] = optionsOf(direct)
+    cities[DIASPORA.value] = [DIASPORA]
 
     citiesByCountryAndProvince[country.id] = cities
   }
@@ -223,12 +225,17 @@ export type Taxonomy = ReturnType<typeof buildTaxonomy>
 export const OTHER_COUNTRY: SelectItemType = { label: 'Outro', value: 'Outro' }
 export const OTHER_CITY: SelectItemType = { label: 'Outra', value: 'Outra' }
 
+// Quem é de um país da REDE mas vive fora escolhe "Diáspora" como cidade (e
+// região). A API grava o texto tal e qual (rede-back: taxonomy.references.ts).
+export const DIASPORA: SelectItemType = { label: 'Diáspora', value: 'Diáspora' }
+export const isDiaspora = (value: string | null | undefined) => value === DIASPORA.value
+
 /** Países que um perfil pode escolher: os da lista e, no fim, "Outro". */
 export const getProfileCountryOptions = (): SelectItemType[] => [...getTaxonomy().countriesList, OTHER_COUNTRY]
 
-/** Cidades de um país (em qualquer província) e, no fim, "Outra". Sem país, nenhuma. */
+/** Cidades de um país (em qualquer região) e, no fim, "Diáspora" e "Outra". Sem país, nenhuma. */
 export const getProfileCityOptions = (country: string | null | undefined): SelectItemType[] =>
-  country ? [...getTaxonomy().optionsWithin('city', country), OTHER_CITY] : []
+  country ? [...getTaxonomy().optionsWithin('city', country), DIASPORA, OTHER_CITY] : []
 
 /** Um país da lista ou escrito à mão; "Outro" sozinho ainda não diz qual é. */
 export const isProfileCountry = (value: string | null | undefined) =>

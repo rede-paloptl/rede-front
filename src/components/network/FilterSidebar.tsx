@@ -10,7 +10,7 @@ import { Input } from '../ui/Input'
 import { Select, withAllOption } from '../ui/select'
 import type { ProfileTypeCounts } from './actions'
 import { normalizeLabelKey, normalizeCountryValue } from './filters'
-import { getTaxonomy, sortByLabel, type SelectItemType } from '@/lib/taxonomy'
+import { DIASPORA, getTaxonomy, isDiaspora, sortByLabel, type SelectItemType } from '@/lib/taxonomy'
 
 export type NetworkFilters = {
   search: string
@@ -74,7 +74,11 @@ const findCountryByValue = (value: string) => {
   return country?.kind === 'country' && country.isActive ? { value: country.id, label: country.label } : undefined
 }
 
-const findProvinceParent = (provinceValue: string) => {
+// "Diaspora" nao e um termo: vale como regiao e cidade de qualquer pais, e
+// fica com o pais que ja estiver escolhido.
+const findProvinceParent = (provinceValue: string, currentCountry = '') => {
+  if (isDiaspora(provinceValue)) return { country: currentCountry, province: DIASPORA.value }
+
   const taxonomy = getTaxonomy()
   const province = taxonomy.find(provinceValue, ['region'])
   const country = taxonomy.ancestorOfKind(province, 'country')
@@ -83,7 +87,9 @@ const findProvinceParent = (provinceValue: string) => {
 }
 
 // Uma cidade sem provincia (dados antigos) fica so com o pais.
-const findCityParent = (cityValue: string) => {
+const findCityParent = (cityValue: string, currentCountry = '') => {
+  if (isDiaspora(cityValue)) return { country: currentCountry, province: DIASPORA.value, city: DIASPORA.value }
+
   const taxonomy = getTaxonomy()
   const city = taxonomy.find(cityValue, ['city'])
   const country = taxonomy.ancestorOfKind(city, 'country')
@@ -182,7 +188,7 @@ export const getNetworkFiltersFromParams = (
   }
 
   if (params.province) {
-    const provinceParent = findProvinceParent(params.province)
+    const provinceParent = findProvinceParent(params.province, filters.country)
 
     if (provinceParent) {
       filters.country = provinceParent.country
@@ -191,7 +197,7 @@ export const getNetworkFiltersFromParams = (
   }
 
   if (params.city) {
-    const cityParent = findCityParent(params.city)
+    const cityParent = findCityParent(params.city, filters.country)
 
     if (cityParent) {
       filters.country = cityParent.country
@@ -424,7 +430,7 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
   }
 
   const handleProvinceChange = (value: string) => {
-    const provinceParent = findProvinceParent(value)
+    const provinceParent = findProvinceParent(value, filters.country)
 
     onFiltersChange({
       ...filters,
@@ -435,7 +441,7 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
   }
 
   const handleCityChange = (value: string) => {
-    const cityParent = findCityParent(value)
+    const cityParent = findCityParent(value, filters.country)
 
     onFiltersChange({
       ...filters,
@@ -523,14 +529,14 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
 
         <div className="flex min-w-0 flex-col gap-2">
           <Heading className="text-lg font-medium leading-7 text-rede-white sm:text-[20px]">
-            Província
+            Região
           </Heading>
 
           <Select
             variant="primary"
             value={selectedProvince}
-            placeholder="Selecione a província"
-            options={withAllOption(provinceOptions, 'Todas as províncias')}
+            placeholder="Selecione a região"
+            options={withAllOption(provinceOptions, 'Todas as regiões')}
             triggerClassName={selectTriggerClassName}
             popoverClassName={selectPopoverClassName}
             satelliteClassName="border-[1.3px] border-white"
