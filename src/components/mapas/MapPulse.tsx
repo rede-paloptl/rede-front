@@ -12,7 +12,6 @@ import {
   ComposableMap,
   Geographies,
   Geography,
-  Line,
   Marker,
   ZoomableGroup,
 } from "react-simple-maps";
@@ -43,13 +42,12 @@ import {
 
 const WIDTH = 1600;
 const HEIGHT = 900;
-const OVERVIEW: View = { center: [15.5, 1], zoom: 1 };
+const OVERVIEW: View = { center: [34, -2], zoom: 1 };
 
 /** Chave da Diaspora; os paises usam o seu id. */
 export const DIASPORA_KEY = "diaspora";
 
-// A Diaspora e um ponto no Atlantico, fora dos paises, ligado a cada capital.
-const DIASPORA_NODE: Coordinates = [-13, 34];
+// A Diaspora nao tem sitio no mapa: escolhe-la mantem a vista geral.
 const DIASPORA_VIEW: View = OVERVIEW;
 
 // Cores do mapa 2: terra cinzenta; os paises da REDE mais claros.
@@ -91,7 +89,6 @@ const PLACES: Place[] = [
 const placeOf = (key: string | null) =>
   PLACES.find((place) => place.key === key) ?? null;
 
-const TIMOR = MAP_COUNTRIES.find((country) => country.id === "626")!;
 
 const easeInOutCubic = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -239,8 +236,6 @@ export const MapPulse: React.FC<MapPulseProps> = ({
 
   const litKey = selected?.key ?? hoveredKey ?? PLACES[spotlight].key;
   const zoomed = selected !== null && selected.key !== DIASPORA_KEY;
-  const diasporaActive = selected?.key === DIASPORA_KEY;
-  const diasporaLit = litKey === DIASPORA_KEY;
   // Os marcadores mantem o tamanho no ecra durante o zoom.
   const k = 1 / view.zoom;
 
@@ -441,13 +436,13 @@ export const MapPulse: React.FC<MapPulseProps> = ({
         className,
       )}
     >
-      <div className="relative w-full overflow-hidden">
+      <div className="relative w-full overflow-x-auto lg:overflow-hidden">
         <ComposableMap
           projection="geoMercator"
-          projectionConfig={{ scale: 540, center: OVERVIEW.center }}
+          projectionConfig={{ scale: 440, center: OVERVIEW.center }}
           width={WIDTH}
           height={HEIGHT}
-          className="-ml-[40%] block h-auto w-[170%] max-w-none lg:ml-0 lg:w-full"
+          className="block h-auto w-[1100px] lg:w-full"
           aria-label="Mapa dos PALOP, de Timor-Leste e da Diáspora"
         >
           <ZoomableGroup
@@ -516,69 +511,6 @@ export const MapPulse: React.FC<MapPulseProps> = ({
                 })
               }
             </Geographies>
-
-            {/* A Diaspora liga-se a cada capital (Timor-Leste esta no recorte). */}
-            {MAP_COUNTRIES.filter((country) => country.id !== TIMOR.id).map(
-              (country, index) => {
-                const linked = diasporaLit || litKey === country.id;
-                const delayMs = 1600 + index * 120;
-
-                return (
-                  <g
-                    key={`diaspora-${country.id}`}
-                    style={{
-                      opacity: zoomed ? 0 : linked ? 1 : 0.55,
-                      transition: "opacity 500ms ease",
-                      pointerEvents: "none",
-                    }}
-                  >
-                    <Line
-                      from={DIASPORA_NODE}
-                      to={country.capitalCoords}
-                      stroke={linked ? BRAND.yellow : "rgba(252,203,28,0.35)"}
-                      strokeWidth={linked ? 1.6 : 1}
-                      strokeLinecap="round"
-                      fill="none"
-                      pathLength={1}
-                      vectorEffect="non-scaling-stroke"
-                      className="mp-anim mp-draw"
-                      style={
-                        {
-                          "--d": `${delayMs}ms`,
-                          transition: "stroke 300ms ease",
-                        } as React.CSSProperties
-                      }
-                    />
-                    <g
-                      className="mp-anim mp-fade"
-                      style={
-                        { "--d": `${delayMs + 1600}ms` } as React.CSSProperties
-                      }
-                    >
-                      <Line
-                        from={DIASPORA_NODE}
-                        to={country.capitalCoords}
-                        stroke={BRAND.white}
-                        strokeWidth={linked ? 2.2 : 1.4}
-                        strokeLinecap="round"
-                        fill="none"
-                        pathLength={1}
-                        strokeDasharray="0.015 0.085"
-                        vectorEffect="non-scaling-stroke"
-                        className="mp-flow"
-                        style={
-                          {
-                            "--d": `${index * -180}ms`,
-                            opacity: linked ? 0.9 : 0.35,
-                            transition: "opacity 300ms ease",
-                          } as React.CSSProperties
-                        }
-                      />
-                    </g>
-                  </g>
-                );
-              },
-            )}
 
             {MAP_COUNTRIES.map((country, index) => {
               const isSelected = selected?.key === country.id;
@@ -675,143 +607,13 @@ export const MapPulse: React.FC<MapPulseProps> = ({
                 </Marker>
               );
             })}
-
-            {/* No da Diaspora. */}
-            <Marker coordinates={DIASPORA_NODE}>
-              <g
-                role="button"
-                tabIndex={0}
-                aria-label="Ver a Diáspora"
-                onClick={() => choose(diasporaActive ? null : DIASPORA_KEY)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    choose(diasporaActive ? null : DIASPORA_KEY);
-                  }
-                }}
-                onMouseEnter={() => setHoveredKey(DIASPORA_KEY)}
-                onMouseLeave={() => setHoveredKey(null)}
-                transform={`scale(${k})`}
-                className="cursor-pointer outline-none"
-                style={{
-                  opacity: zoomed ? 0 : 1,
-                  transition: "opacity 500ms ease",
-                }}
-              >
-                <g
-                  className="mp-anim mp-pop"
-                  style={{ "--d": "1500ms" } as React.CSSProperties}
-                >
-                  <circle r={28} fill="transparent" />
-                  <circle
-                    r={9}
-                    fill="none"
-                    stroke={BRAND.yellow}
-                    strokeWidth={1.5}
-                    className="mp-pulse"
-                  />
-                  <circle
-                    r={16}
-                    fill={diasporaLit ? BRAND.yellow : "rgba(252,203,28,0.12)"}
-                    stroke={BRAND.yellow}
-                    strokeWidth={1.4}
-                    strokeDasharray={diasporaLit ? undefined : "3 3"}
-                    style={{ transition: "all 300ms ease" }}
-                  />
-                  <circle
-                    r={4.5}
-                    fill={diasporaLit ? BRAND.bg : BRAND.yellow}
-                  />
-                </g>
-                <text
-                  y={-28}
-                  textAnchor="middle"
-                  fill={diasporaLit ? BRAND.yellow : BRAND.white}
-                  fontSize={20}
-                  fontWeight={600}
-                  className="mp-anim mp-fade"
-                  style={
-                    {
-                      "--d": "1700ms",
-                      paintOrder: "stroke",
-                      stroke: BRAND.bg,
-                      strokeWidth: 4,
-                      transition: "fill 300ms ease",
-                    } as React.CSSProperties
-                  }
-                >
-                  Diáspora
-                </text>
-              </g>
-            </Marker>
           </ZoomableGroup>
         </ComposableMap>
-
-        {/* Timor-Leste fica longe de Africa: aparece num recorte. */}
-        {/* A animacao de entrada fica no invólucro: a dela prenderia a opacidade. */}
-        <div
-          className="mp-anim mp-fade-up absolute right-3 bottom-3 hidden w-28 lg:block lg:right-[calc(min(30%,400px)+48px)] lg:bottom-8 lg:w-40"
-          style={{ "--d": "1300ms" } as React.CSSProperties}
-        >
-          <button
-            type="button"
-            aria-label="Ver Timor-Leste"
-            tabIndex={zoomed ? -1 : 0}
-            onClick={() => choose(TIMOR.id)}
-            onMouseEnter={() => setHoveredKey(TIMOR.id)}
-            onMouseLeave={() => setHoveredKey(null)}
-            className={cn(
-              "block w-full cursor-pointer overflow-hidden rounded-xl border bg-rede-bg/80 text-left transition-[border-color,opacity] duration-300",
-              litKey === TIMOR.id ? "border-rede-yellow" : "border-white/15",
-              zoomed && "pointer-events-none opacity-0",
-            )}
-          >
-            <ComposableMap
-              projection="geoMercator"
-              projectionConfig={{ scale: 2600, center: [125.9, -8.8] }}
-              width={320}
-              height={150}
-              className="block h-auto w-full"
-              aria-hidden="true"
-            >
-              <Geographies geography={GEO_URL}>
-                {({ geographies }: { geographies: GeographyData[] }) =>
-                  geographies.map((geography) => {
-                    const isTimor = matchCountry(geography)?.id === TIMOR.id;
-
-                    return (
-                      <Geography
-                        key={geography.rsmKey}
-                        geography={geography}
-                        fill={
-                          isTimor
-                            ? litKey === TIMOR.id
-                              ? COLORS.lit
-                              : COLORS.palop
-                            : COLORS.land
-                        }
-                        stroke={BRAND.bg}
-                        strokeWidth={0.6}
-                        style={geoStyle({
-                          transition: "fill 400ms ease",
-                          pointerEvents: "none",
-                        })}
-                      />
-                    );
-                  })
-                }
-              </Geographies>
-            </ComposableMap>
-            <span className="block px-2.5 pb-2 text-[11px] font-semibold text-white lg:text-xs">
-              Timor-Leste
-            </span>
-          </button>
-        </div>
       </div>
 
       {/* Esquerda: titulo em pilulas e numeros. Ao escolher, a disposicao nao
           muda: so o texto, que volta a entrar com a mesma animacao. */}
-      <div className="pointer-events-none absolute inset-y-0 left-0 flex flex-col p-4 lg:w-[30%] lg:max-w-[400px] lg:p-10">
+      <div className="pointer-events-none absolute top-4 left-4 lg:top-10 lg:left-10">
         <div
           key={`title-${titleKey}`}
           className="flex flex-col items-start gap-2"
@@ -846,36 +648,43 @@ export const MapPulse: React.FC<MapPulseProps> = ({
             </button>
           )}
         </div>
+      </div>
 
-        <div key={`stats-${titleKey}`} className="mt-auto hidden lg:block">
-          {stats.map((stat, index) => (
-            <StatBlock
-              key={stat.label}
-              delay={delay(1100 + index * 150, 400 + index * 120)}
-              highlight={stat.highlight}
-              compact={stats.length > 3}
-              value={
-                <CountUp
-                  value={stat.value}
-                  active={inView}
-                  status={stat.status}
-                />
-              }
-              label={stat.label}
-            />
-          ))}
-          <p
-            className="mp-anim mp-fade-up mt-4 max-w-xs text-xs leading-relaxed text-white/60"
-            style={{ "--d": delay(1600, 700) } as React.CSSProperties}
-          >
-            Conecta-te a realizadores, produtores, técnicos e criativos dos
-            PALOP + Timor-Leste e da Diáspora.
-          </p>
-        </div>
+      {/* Esquerda, a meia altura: alinhados com o cartao da direita. */}
+      <div
+        key={`stats-${titleKey}`}
+        className="pointer-events-none absolute top-1/2 left-10 hidden w-[17%] max-w-[240px] -translate-y-1/2 lg:block"
+      >
+        {stats.map((stat, index) => (
+          <StatBlock
+            key={stat.label}
+            delay={delay(1100 + index * 150, 400 + index * 120)}
+            highlight={stat.highlight}
+            compact={stats.length > 3}
+            value={
+              <CountUp
+                value={stat.value}
+                active={inView}
+                status={stat.status}
+              />
+            }
+            label={stat.label}
+          />
+        ))}
+      </div>
+
+      <div className="absolute bottom-6 left-6 hidden max-w-xs lg:bottom-10 lg:left-10 lg:block">
+        <p
+          className="mp-anim mp-fade-up text-xs leading-relaxed text-white/70"
+          style={{ "--d": delay(1600, 700) } as React.CSSProperties}
+        >
+          Conecta-te a realizadores, produtores, técnicos e criativos dos PALOP
+          + Timor-Leste e da Diáspora.
+        </p>
       </div>
 
       {/* Direita: o cartao de vidro, que tambem serve para escolher. */}
-      <div className="absolute top-1/2 right-6 hidden w-[30%] max-w-[360px] -translate-y-1/2 lg:block xl:right-10">
+      <div className="absolute top-1/2 right-6 hidden w-[26%] max-w-[340px] -translate-y-1/2 lg:block xl:right-[12%] xl:w-[22%]">
         <div
           className="mp-anim mp-fade-up"
           style={{ "--d": "800ms" } as React.CSSProperties}
