@@ -311,8 +311,13 @@ const toAuthError = (err: unknown, fallbackMessage: string) => {
   }
 }
 
+// Pedido da cliente: em producao o login, o registo e a recuperacao por
+// WhatsApp ficam escondidos. Com enabled false nenhum ecra mostra a opcao.
+const WHATSAPP_AUTH_HIDDEN = true;
+
 /** Se o site deve oferecer a opcao WhatsApp (envio configurado e margem no mes). */
 export const getWhatsAppAvailability = async (): Promise<WhatsAppAvailability> => {
+  if (WHATSAPP_AUTH_HIDDEN) return { enabled: false, limitReached: false };
   try {
     const responseData = await api.get<WhatsAppAvailability>("/api/v1/auth/phone/availability");
     return responseData.data;
