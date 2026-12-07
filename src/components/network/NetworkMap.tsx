@@ -69,11 +69,13 @@ export const NetworkMap: React.FC = () => {
   );
 
   return (
-    <section className="mx-auto w-full max-w-[1440px] px-4 pt-24 pb-10 lg:px-8 lg:pt-28">
+    // Largura toda, encostado a topbar (fixa, h-16).
+    <section className="w-full pt-16">
       <MapPulse
         selectedKey={selectedKey}
         onSelectKey={handleSelect}
         profiles={scoped}
+        className="rounded-none border-x-0 border-t-0"
       />
     </section>
   );
