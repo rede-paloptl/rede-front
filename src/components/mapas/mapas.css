@@ -1,0 +1,150 @@
+/* Animacoes da pagina /mapas (pre-visualizacao dos mapas da REDE).
+   Cada elemento animado tem a classe mp-anim e o tipo de animacao; o atraso
+   vem da variavel --d. Nada anima antes de o mapa entrar no ecra. */
+
+.mp-stage[data-inview="false"] .mp-anim {
+  animation: none !important;
+  opacity: 0;
+}
+
+.mp-anim {
+  animation-delay: var(--d, 0ms);
+  animation-fill-mode: both;
+}
+
+.mp-fade {
+  animation-name: mp-fade;
+  animation-duration: 900ms;
+  animation-timing-function: ease-out;
+}
+
+.mp-fade-up {
+  animation-name: mp-fade-up;
+  animation-duration: 800ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mp-slide-left {
+  animation-name: mp-slide-left;
+  animation-duration: 800ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mp-pop {
+  animation-name: mp-pop;
+  animation-duration: 700ms;
+  animation-timing-function: var(--ease-rede-hero);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.mp-pill {
+  animation-name: mp-pill;
+  animation-duration: 900ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: left center;
+}
+
+.mp-draw {
+  stroke-dasharray: 1;
+  animation-name: mp-draw;
+  animation-duration: 1800ms;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.mp-underline {
+  animation-name: mp-underline;
+  animation-duration: 1100ms;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  transform-origin: left center;
+}
+
+/* Aneis que pulsam a volta dos marcadores. */
+.mp-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mp-pulse 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation-delay: var(--d, 0ms);
+}
+
+/* Fluxo de "dados" a correr ao longo das ligacoes. */
+.mp-flow {
+  animation: mp-flow 2.8s linear infinite;
+  animation-delay: var(--d, 0ms);
+}
+
+.mp-breathe {
+  animation: mp-breathe 6s ease-in-out infinite;
+}
+
+.mp-float {
+  animation: mp-float 7s ease-in-out infinite;
+}
+
+@keyframes mp-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes mp-fade-up {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes mp-slide-left {
+  from { opacity: 0; transform: translateX(28px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes mp-pop {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes mp-pill {
+  from { opacity: 0; clip-path: inset(0 100% 0 0 round 14px); }
+  to { opacity: 1; clip-path: inset(0 0 0 0 round 14px); }
+}
+
+@keyframes mp-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes mp-underline {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes mp-pulse {
+  0% { transform: scale(1); opacity: 0.85; }
+  100% { transform: scale(3.4); opacity: 0; }
+}
+
+@keyframes mp-flow {
+  to { stroke-dashoffset: -1; }
+}
+
+@keyframes mp-breathe {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 0.9; transform: scale(1.08); }
+}
+
+@keyframes mp-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-anim,
+  .mp-pulse,
+  .mp-flow,
+  .mp-breathe,
+  .mp-float {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+    clip-path: none;
+    stroke-dashoffset: 0;
+  }
+}
