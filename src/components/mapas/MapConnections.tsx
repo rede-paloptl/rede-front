@@ -82,7 +82,7 @@ export const MapConnections: React.FC = () => {
     <div
       ref={stageRef}
       data-inview={inView}
-      className="mp-stage relative overflow-hidden rounded-3xl border border-white/10 bg-[linear-gradient(135deg,#1D1D1B_0%,#111111_55%,#1a1712_100%)]"
+      className="mp-stage relative overflow-hidden rounded-3xl border border-white/10 bg-rede-bg"
     >
       <div className="grid items-center lg:grid-cols-[1fr_minmax(320px,400px)]">
         <div className="relative">

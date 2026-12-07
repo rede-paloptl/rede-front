@@ -73,9 +73,6 @@
   animation-delay: var(--d, 0ms);
 }
 
-.mp-breathe {
-  animation: mp-breathe 6s ease-in-out infinite;
-}
 
 .mp-float {
   animation: mp-float 7s ease-in-out infinite;
@@ -125,10 +122,6 @@
   to { stroke-dashoffset: -1; }
 }
 
-@keyframes mp-breathe {
-  0%, 100% { opacity: 0.55; transform: scale(1); }
-  50% { opacity: 0.9; transform: scale(1.08); }
-}
 
 @keyframes mp-float {
   0%, 100% { transform: translateY(0); }
@@ -139,7 +132,6 @@
   .mp-anim,
   .mp-pulse,
   .mp-flow,
-  .mp-breathe,
   .mp-float {
     animation: none !important;
     opacity: 1;

@@ -80,12 +80,6 @@ export const MapSpotlight: React.FC = () => {
       data-inview={inView}
       className="mp-stage relative overflow-hidden rounded-3xl border border-white/10 bg-rede-surface"
     >
-      {/* Textura subtil de pontos, como uma fotografia desfocada no exemplo. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-40 [background-image:radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:18px_18px]"
-      />
-
       <div className="relative grid items-center lg:grid-cols-[minmax(300px,380px)_1fr]">
         <div className="z-10 p-6 lg:p-12">
           <h3

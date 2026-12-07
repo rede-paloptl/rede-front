@@ -20,7 +20,6 @@ import {
   MAP_COUNTRIES,
   MapCountry,
   approximateLongitude,
-  formatStat,
   geoStyle,
   matchCountry,
   statRows,
@@ -90,15 +89,20 @@ const StatBlock: React.FC<{
   value: React.ReactNode;
   label: string;
   highlight?: boolean;
+  compact?: boolean;
   delay: number;
-}> = ({ value, label, highlight, delay }) => (
+}> = ({ value, label, highlight, compact, delay }) => (
   <div
-    className="mp-anim mp-slide-left flex items-center gap-4 border-b border-white/15 py-4 last:border-b-0"
+    className={cn(
+      "mp-anim mp-slide-left flex items-center gap-4 border-b border-white/15 last:border-b-0",
+      compact ? "py-3" : "py-4",
+    )}
     style={{ "--d": `${delay}ms` } as React.CSSProperties}
   >
     <span
       className={cn(
-        "min-w-[3ch] text-5xl leading-none font-bold tabular-nums xl:text-7xl",
+        "min-w-[3ch] leading-none font-bold tabular-nums",
+        compact ? "text-5xl xl:text-6xl" : "text-5xl xl:text-7xl",
         highlight ? "text-rede-yellow" : "text-white",
       )}
     >
@@ -131,8 +135,14 @@ export const MapPulse: React.FC = () => {
     return () => window.clearInterval(timer);
   }, [inView, selected, hoveredId]);
 
+  // A primeira entrada acompanha o mapa a aparecer; depois, ao trocar de
+  // pais, os textos entram logo.
+  const [intro, setIntro] = useState(true);
+  const delay = (first: number, later: number) => `${intro ? first : later}ms`;
+
   const select = useCallback(
     (country: MapCountry | null) => {
+      setIntro(false);
       setSelected(country);
       flyTo(country ? { center: country.center, zoom: country.zoom } : OVERVIEW);
     },
@@ -172,7 +182,32 @@ export const MapPulse: React.FC = () => {
     [],
   );
 
-  const selectedStats = selected ? byId[selected.id] : null;
+  // Os mesmos numeros do cartao da REDE quando ha pais; os totais quando nao.
+  const stats: {
+    label: string;
+    short: string;
+    value: number;
+    status: typeof status;
+    highlight?: boolean;
+  }[] = selected
+    ? statRows(byId[selected.id]).map(([label, value], index) => ({
+        label: label.toLowerCase(),
+        short: label,
+        value,
+        status: index < 2 ? status : "ready",
+        highlight: index === 0,
+      }))
+    : [
+        { label: "profissionais registados", short: "Profissionais", value: totals.individual, status },
+        { label: "empresas do audiovisual", short: "Empresas", value: totals.company, status },
+        {
+          label: "países ligados numa só rede",
+          short: "Países",
+          value: MAP_COUNTRIES.length,
+          status: "ready",
+          highlight: true,
+        },
+      ];
 
   return (
     <div
@@ -180,12 +215,6 @@ export const MapPulse: React.FC = () => {
       data-inview={inView}
       className="mp-stage relative overflow-hidden rounded-3xl border border-white/10 bg-rede-bg"
     >
-      {/* Brilho amarelo que respira atras do mapa. */}
-      <div
-        aria-hidden
-        className="mp-breathe pointer-events-none absolute top-1/2 left-[45%] size-[70%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(252,203,28,0.16)_0%,rgba(252,203,28,0)_100%)]"
-      />
-
       <div className="relative w-full overflow-x-auto lg:overflow-hidden">
         <ComposableMap
           projection="geoMercator"
@@ -332,32 +361,41 @@ export const MapPulse: React.FC = () => {
         </ComposableMap>
       </div>
 
-      {/* Titulo em pilulas. */}
+      {/* Titulo em pilulas. Ao escolher um pais a disposicao nao muda: so o
+          texto, que volta a entrar com a mesma animacao. */}
       <div
-        className={cn(
-          "pointer-events-none absolute top-6 left-6 flex flex-col items-start gap-2 transition-all duration-700 lg:top-10 lg:left-10",
-          zoomed && "-translate-y-4 opacity-0",
-        )}
+        key={`title-${selected?.id ?? "all"}`}
+        className="absolute top-6 left-6 flex flex-col items-start gap-2 lg:top-10 lg:left-10"
       >
         <span
           className="mp-anim mp-pill rounded-2xl bg-white px-4 py-1 text-2xl font-bold text-rede-bg lg:text-5xl"
-          style={{ "--d": "300ms" } as React.CSSProperties}
+          style={{ "--d": delay(300, 100) } as React.CSSProperties}
         >
           REDE
         </span>
         <span
           className="mp-anim mp-pill rounded-2xl bg-white px-4 py-1 text-xl font-bold text-rede-bg lg:text-4xl"
-          style={{ "--d": "500ms" } as React.CSSProperties}
+          style={{ "--d": delay(500, 220) } as React.CSSProperties}
         >
-          de profissionais
+          {selected ? selected.name : "de profissionais"}
         </span>
         <span
           className="mp-anim mp-pill mt-1 flex items-center gap-2 rounded-xl bg-rede-yellow px-3 py-1.5 text-sm font-semibold text-rede-bg lg:text-lg"
-          style={{ "--d": "700ms" } as React.CSSProperties}
+          style={{ "--d": delay(700, 340) } as React.CSSProperties}
         >
           <MapPin className="size-4 lg:size-5" />
-          PALOP + Timor-Leste
+          {selected ? selected.capital : "PALOP + Timor-Leste"}
         </span>
+        {selected && (
+          <button
+            type="button"
+            onClick={() => select(null)}
+            className="mp-anim mp-fade-up mt-2 flex items-center gap-1.5 text-sm font-medium text-white/70 transition-colors hover:text-rede-yellow"
+            style={{ "--d": delay(900, 500) } as React.CSSProperties}
+          >
+            <ArrowLeft className="size-4" /> Ver todos os países
+          </button>
+        )}
       </div>
 
       {/* Escolha de pais (o mesmo que clicar no mapa). */}
@@ -383,37 +421,24 @@ export const MapPulse: React.FC = () => {
         <ChevronDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-rede-bg" />
       </label>
 
-      {/* Numeros gerais. */}
+      {/* Numeros: os gerais ou os do pais escolhido, no mesmo sitio. */}
       <div
-        className={cn(
-          "absolute top-1/2 right-6 hidden w-[24%] -translate-y-1/2 transition-all duration-700 lg:block xl:right-[14%] xl:w-[22%]",
-          zoomed && "translate-x-10 opacity-0",
-        )}
+        key={`stats-${selected?.id ?? "all"}`}
+        className="absolute top-1/2 right-6 hidden w-[24%] -translate-y-1/2 lg:block xl:right-[14%] xl:w-[22%]"
       >
-        <StatBlock
-          delay={1100}
-          value={<CountUp value={totals.individual} active={inView} status={status} />}
-          label="profissionais registados"
-        />
-        <StatBlock
-          delay={1250}
-          value={<CountUp value={totals.company} active={inView} status={status} />}
-          label="empresas do audiovisual"
-        />
-        <StatBlock
-          delay={1400}
-          highlight
-          value={<CountUp value={MAP_COUNTRIES.length} active={inView} status="ready" />}
-          label="países ligados numa só rede"
-        />
+        {stats.map((stat, index) => (
+          <StatBlock
+            key={stat.label}
+            delay={(intro ? 1100 : 400) + index * 150}
+            highlight={stat.highlight}
+            compact={stats.length > 3}
+            value={<CountUp value={stat.value} active={inView} status={stat.status} />}
+            label={stat.label}
+          />
+        ))}
       </div>
 
-      <div
-        className={cn(
-          "absolute bottom-6 left-6 hidden max-w-xs transition-opacity duration-700 lg:bottom-10 lg:left-10 lg:block",
-          zoomed && "pointer-events-none opacity-0",
-        )}
-      >
+      <div className="absolute bottom-6 left-6 hidden max-w-xs lg:bottom-10 lg:left-10 lg:block">
         <p
           className="mp-anim mp-fade-up text-xs leading-relaxed text-white/70"
           style={{ "--d": "1600ms" } as React.CSSProperties}
@@ -423,75 +448,25 @@ export const MapPulse: React.FC = () => {
         </p>
       </div>
 
-      {/* Etiqueta grande do pais escolhido. */}
-      {selected && (
-        <div
-          key={selected.id}
-          className="pointer-events-none absolute top-[14%] left-1/2 -translate-x-1/2"
-        >
-          <span className="mp-anim mp-pill block rounded-2xl bg-white px-6 py-2 text-2xl font-bold whitespace-nowrap text-rede-bg shadow-2xl lg:text-5xl" style={{ "--d": "700ms" } as React.CSSProperties}>
-            {selected.name}
-          </span>
-        </div>
-      )}
-
-      {selected && selectedStats && (
-        <div
-          key={`card-${selected.id}`}
-          className="mp-anim mp-slide-left absolute right-4 bottom-4 w-64 rounded-2xl bg-rede-yellow p-5 text-rede-bg shadow-[0_12px_40px_rgba(0,0,0,0.5)] lg:right-10 lg:bottom-10 lg:w-72 lg:p-6"
-          style={{ "--d": "900ms" } as React.CSSProperties}
-        >
-          <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase opacity-70">
-            <MapPin className="size-3.5" /> {selected.capital}
-          </p>
-          <h3 className="mt-1 mb-4 text-2xl leading-tight font-bold">
-            {selected.name}
-          </h3>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-            {statRows(selectedStats).map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-xs font-medium opacity-70">{label}</dt>
-                <dd className="text-3xl leading-none font-bold tabular-nums">
-                  {formatStat(status, value)}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      )}
-
-      {selected && (
-        <button
-          type="button"
-          onClick={() => select(null)}
-          className="mp-anim mp-fade-up absolute bottom-4 left-4 flex items-center gap-2 rounded-full border border-white/20 bg-rede-bg/80 px-4 py-2 text-sm font-medium text-white backdrop-blur transition-colors hover:border-rede-yellow hover:text-rede-yellow lg:bottom-10 lg:left-10"
-          style={{ "--d": "600ms" } as React.CSSProperties}
-        >
-          <ArrowLeft className="size-4" /> Ver todos os países
-        </button>
-      )}
-
       {/* Em ecras pequenos os numeros ficam por baixo do mapa. */}
-      <div className="grid grid-cols-3 gap-2 border-t border-white/10 px-4 py-5 lg:hidden">
-        {[
-          ["Profissionais", totals.individual, false],
-          ["Empresas", totals.company, false],
-          ["Países", MAP_COUNTRIES.length, true],
-        ].map(([label, value, highlight]) => (
-          <div key={label as string} className="text-center">
+      <div
+        key={`mobile-${selected?.id ?? "all"}`}
+        className={cn(
+          "grid gap-2 border-t border-white/10 px-4 py-5 lg:hidden",
+          stats.length > 3 ? "grid-cols-4" : "grid-cols-3",
+        )}
+      >
+        {stats.map((stat) => (
+          <div key={stat.label} className="text-center">
             <p
               className={cn(
                 "text-3xl font-bold tabular-nums",
-                highlight ? "text-rede-yellow" : "text-white",
+                stat.highlight ? "text-rede-yellow" : "text-white",
               )}
             >
-              <CountUp
-                value={value as number}
-                active={inView}
-                status={highlight ? "ready" : status}
-              />
+              <CountUp value={stat.value} active={inView} status={stat.status} />
             </p>
-            <p className="text-xs text-white/70">{label as string}</p>
+            <p className="text-xs text-white/70">{stat.short}</p>
           </div>
         ))}
       </div>

@@ -99,7 +99,7 @@ export const MapDensity: React.FC = () => {
     <div
       ref={stageRef}
       data-inview={inView}
-      className="mp-stage relative overflow-hidden rounded-3xl border border-white/10 bg-[radial-gradient(ellipse_at_65%_45%,#1c1b17_0%,#0d0d0d_70%)]"
+      className="mp-stage relative overflow-hidden rounded-3xl border border-white/10 bg-rede-bg"
     >
       <div className="grid lg:grid-cols-[minmax(280px,360px)_1fr]">
         {/* Legenda */}
