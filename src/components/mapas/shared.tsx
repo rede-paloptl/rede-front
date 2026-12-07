@@ -2,7 +2,7 @@
 
 import { RefObject, useEffect, useMemo, useRef, useState } from "react";
 
-import { getTaxonomy } from "@/lib/taxonomy";
+import { getTaxonomy, isDiaspora } from "@/lib/taxonomy";
 import { ProfileType } from "../ProfileCard";
 import { normalizeCountryValue } from "../network/filters";
 import {
@@ -165,9 +165,14 @@ export interface CountryStats {
 const EMPTY: CountryStats = { individual: 0, company: 0, total: 0 };
 
 // Numeros por pais a partir dos mesmos perfis da pagina REDE (a lista vem da
-// API e fica em cache entre os quatro mapas).
-export const useCountryStats = () => {
-  const { profiles, status } = useNetworkProfiles();
+// API e fica em cache entre os quatro mapas). Na pagina REDE chegam os perfis
+// ja filtrados pela pesquisa, para o mapa acompanhar a lista.
+//
+// Quem vive na Diaspora conta no seu pais e tambem na Diaspora.
+export const useCountryStats = (scoped?: ProfileType[]) => {
+  const network = useNetworkProfiles();
+  const profiles = scoped ?? network.profiles;
+  const { status } = network;
 
   return useMemo(() => {
     const companyTypeId = getTaxonomy().profileTypeIdBySlug.empresa;
@@ -182,7 +187,15 @@ export const useCountryStats = () => {
       MAP_COUNTRIES.map((country) => [country.id, { ...EMPTY }]),
     );
 
+    const diaspora: CountryStats = { ...EMPTY };
+
     profiles.forEach((profile: ProfileType) => {
+      if (isDiaspora(profile.city)) {
+        if (profile.type === companyTypeId) diaspora.company += 1;
+        else diaspora.individual += 1;
+        diaspora.total += 1;
+      }
+
       const id = profile.country && idByValue.get(profile.country);
       if (!id) return;
 
@@ -203,7 +216,7 @@ export const useCountryStats = () => {
 
     const max = Math.max(0, ...Object.values(byId).map((stats) => stats.total));
 
-    return { status, byId, totals, max };
+    return { status, byId, totals, max, diaspora };
   }, [profiles, status]);
 };
 

@@ -12,7 +12,7 @@ const OPTIONS = [
     name: "Pulso",
     inspiredBy: "mapa-1",
     description:
-      "O mapa ocupa todo o palco. O título entra em pílulas, os totais sobem e um destaque passeia pelos países. Escolher um país faz zoom até ele e troca o título e os números pelos desse país, no mesmo lugar.",
+      "A escolhida (já na página REDE). Mapa ao fundo, título e números à esquerda e, à direita, o cartão com cada país e a Diáspora. Escolher faz zoom e troca o título e os números no mesmo lugar.",
     Map: MapPulse,
   },
   {

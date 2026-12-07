@@ -1,7 +1,7 @@
 import { Footer } from "@/components/Footer";
 import { TopBar } from "@/components/TopBar";
 import { AdvancedSearch } from "@/components/network/AdvancedSearch";
-import PalopMapSection from "@/components/network/MapSection";
+import { NetworkMap } from "@/components/network/NetworkMap";
 import { ogImagePath } from "@/lib/ogImage";
 import { buildShareMetadata } from "@/lib/seo";
 import { ensureSiteSettings } from "@/lib/siteSettings";
@@ -23,7 +23,7 @@ export default function NetworkPage() {
   return (
     <main className="bg-rede-bg">
       <TopBar />
-      <PalopMapSection/>
+      <NetworkMap />
       <AdvancedSearch />
       <Footer />
     </main>
