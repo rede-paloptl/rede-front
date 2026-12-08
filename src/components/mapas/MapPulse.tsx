@@ -619,13 +619,13 @@ export const MapPulse: React.FC<MapPulseProps> = ({
           className="flex flex-col items-start gap-2"
         >
           <span
-            className="mp-anim mp-pill rounded-2xl bg-white px-3 py-0.5 text-xl font-bold text-rede-bg lg:px-4 lg:py-1 lg:text-5xl"
+            className="mp-anim mp-pill text-2xl leading-tight font-bold text-white lg:text-5xl"
             style={{ "--d": delay(300, 100) } as React.CSSProperties}
           >
             REDE
           </span>
           <span
-            className="mp-anim mp-pill rounded-2xl bg-white px-3 py-0.5 text-lg font-bold text-rede-bg lg:px-4 lg:py-1 lg:text-4xl"
+            className="mp-anim mp-pill text-xl leading-tight font-bold text-white lg:text-4xl"
             style={{ "--d": delay(500, 220) } as React.CSSProperties}
           >
             {selected ? selected.name : "de profissionais"}
