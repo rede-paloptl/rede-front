@@ -685,11 +685,12 @@ export const MapPulse: React.FC<MapPulseProps> = ({
             </button>
           )}
         </div>
+      </div>
 
-        {/* Proposta: os numeros num cartao de vidro a esquerda, que acompanha o
-            mapa (rede inteira, ou o pais em que se passa ou que se escolhe). */}
-        {isSuggestion && (
-          <div className="mt-6 hidden w-[300px] lg:block">
+      {/* Proposta: os numeros num cartao de vidro a direita, que acompanha o
+          mapa (rede inteira, ou o pais em que se passa ou que se escolhe). */}
+      {isSuggestion && (
+          <div className="absolute top-1/2 right-[124px] hidden w-[300px] -translate-y-1/2 lg:block xl:right-[140px]">
             <div
               className="mp-anim mp-fade-up rounded-2xl border border-white/10 bg-white/[0.06] p-5 shadow-2xl backdrop-blur-md"
               style={{ "--d": "800ms" } as React.CSSProperties}
@@ -714,14 +715,13 @@ export const MapPulse: React.FC<MapPulseProps> = ({
               )}
             </div>
           </div>
-        )}
-      </div>
+      )}
 
       {/* Esquerda, a meia altura: alinhados com o cartao da direita. */}
       {!isSuggestion && (
         <div
           key={`stats-${titleKey}`}
-          className="pointer-events-none absolute top-[56%] left-10 hidden w-[17%] max-w-[240px] -translate-y-1/2 lg:block"
+          className="pointer-events-none absolute top-1/2 left-10 hidden w-[17%] max-w-[240px] -translate-y-1/2 lg:block"
         >
           {statBlocks}
         </div>
@@ -739,7 +739,7 @@ export const MapPulse: React.FC<MapPulseProps> = ({
 
       {/* Direita: o cartao de vidro, que tambem serve para escolher. */}
       {!isSuggestion && (
-        <div className="absolute top-1/2 right-6 hidden w-[26%] max-w-[340px] -translate-y-1/2 lg:block xl:right-[12%] xl:w-[22%]">
+        <div className="absolute top-1/2 right-[124px] hidden w-[26%] max-w-[340px] -translate-y-1/2 lg:block xl:right-[140px] xl:w-[22%]">
           <div
             className="mp-anim mp-fade-up"
             style={{ "--d": "800ms" } as React.CSSProperties}

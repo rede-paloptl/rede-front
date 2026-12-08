@@ -341,7 +341,7 @@ export const OnBoarding: React.FC = () => {
         }
     };
     return (
-        <div className="w-md max-w-[calc(100vw-32px)] bg-rede-surface p-6">
+        <div className="w-[33.5rem] max-w-[calc(100vw-32px)] bg-rede-surface p-6">
             <div className="w-full h-auto flex flex-col items-center gap-4">
                 <Heading className={`text-rede-white ${customBlur.className} text-[48px] leading-14`}>Preencher Perfil</Heading>
                 <Text className="text-[14px] leading-5 font-medium">Crie sua conta na REDE PALOP+TL</Text>
