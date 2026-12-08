@@ -57,10 +57,6 @@ const MAX_ROLES = 3;
 // Uma obra pode ter mais do que um formato, ate este limite.
 const MAX_FORMATS = 2;
 
-// Paises fora da lista (a lista so tem os PALOP+TL): "Outros" abre um campo para
-// escrever o pais, que fica gravado como texto e pode ser corrigido no painel.
-const OTHER_COUNTRY = { label: "Outros", value: "Outros" };
-
 type RequiredField = Extract<keyof FilmFormData, "title" | "year" | "duration" | "genre">;
 
 const REQUIRED_FIELDS: RequiredField[] = ["title", "year", "duration", "genre"];
@@ -222,25 +218,8 @@ export const AddFilmModal: React.FC<FilmFormModalProps> = ({
   const [form, setForm] = useState<FilmFormData>(() => toFormIds({ ...EMPTY_FORM, ...initialData }));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [otherCountry, setOtherCountry] = useState("");
-
-  const isAddingCountry = form.countries.includes(OTHER_COUNTRY.value);
-
-  // Um nome que ja esta na lista ("angola") passa a ser esse pais.
-  const withTypedCountry = (countries: string[]) =>
-    uniqueValues([
-      ...countries.filter((country) => country !== OTHER_COUNTRY.value),
-      ...(otherCountry.trim() ? [getTaxonomy().id(otherCountry.trim(), ["country"])] : []),
-    ]);
-
-  const addOtherCountry = () => {
-    if (!otherCountry.trim()) return;
-
-    update("countries", withTypedCountry(form.countries));
-    setOtherCountry("");
-  };
-
-  const countryOptions = useMemo(() => [...getTaxonomy().countriesList, OTHER_COUNTRY], []);
+  // So os paises da lista; um pais antigo escrito a mao continua nas etiquetas.
+  const countryOptions = useMemo(() => getTaxonomy().countriesList, []);
 
   // A funcao segue as mesmas categorias das competencias do perfil. Uma pessoa
   // pode desempenhar varias funcoes no mesmo filme.
@@ -256,8 +235,7 @@ export const AddFilmModal: React.FC<FilmFormModalProps> = ({
     setError("");
     const payload = normalizeFormData({
       ...form,
-      // Um pais escrito e nao adicionado tambem conta; "Outros" sozinho nao diz qual e.
-      countries: withTypedCountry(form.countries),
+      countries: uniqueValues(form.countries),
       cover: form.cover || defaultCover || "",
     });
 
@@ -345,7 +323,7 @@ export const AddFilmModal: React.FC<FilmFormModalProps> = ({
         <div className="flex flex-col gap-2">
           <FieldLabel>Países</FieldLabel>
           <SelectedTags
-            values={form.countries.filter((country) => country !== OTHER_COUNTRY.value)}
+            values={form.countries}
             onRemove={(country) => removeFrom("countries", country)}
           />
           <InputSelectMultiple
@@ -355,28 +333,6 @@ export const AddFilmModal: React.FC<FilmFormModalProps> = ({
             value={form.countries}
             onChange={(countries) => update("countries", countries)}
           />
-          {isAddingCountry && (
-            <div className="flex gap-2">
-              <Input
-                variant="secondary"
-                className="w-full"
-                placeholder="Escreva o nome do país"
-                aria-label="Nome do país"
-                maxLength={60}
-                value={otherCountry}
-                onChange={(e) => setOtherCountry(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    addOtherCountry();
-                  }
-                }}
-              />
-              <Button variant="secondary" disabled={!otherCountry.trim()} onClick={addOtherCountry}>
-                Adicionar
-              </Button>
-            </div>
-          )}
         </div>
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-2">

@@ -1,8 +1,7 @@
 "use client"
 
-import { ComponentProps } from "react";
-import { getProfileCountryOptions, getTaxonomy, OTHER_COUNTRY } from "@/lib/taxonomy";
-import { Input } from "../ui/Input";
+import { ComponentProps, useMemo } from "react";
+import { getProfileCountryOptions, getTaxonomy } from "@/lib/taxonomy";
 import { Select } from "../ui/select";
 
 type CountryFieldProps = Omit<ComponentProps<typeof Select>, "options" | "value" | "onChange"> & {
@@ -11,39 +10,17 @@ type CountryFieldProps = Omit<ComponentProps<typeof Select>, "options" | "value"
 };
 
 /**
- * País de um perfil: um da lista ou, com "Outro", escrito à mão. O texto fica
- * gravado no perfil e aparece no painel, onde pode ser corrigido.
+ * País de um perfil: só os da lista. Um país antigo escrito à mão continua
+ * visível (no topo) até a pessoa escolher outro.
  */
-export const CountryField: React.FC<CountryFieldProps> = ({ value, onChange, disabled, ...selectProps }) => {
-    const options = getProfileCountryOptions();
-    const isListed = options.some((option) => option.value === value && option.value !== OTHER_COUNTRY.value);
-    const isOther = Boolean(value) && !isListed;
-    const typed = value === OTHER_COUNTRY.value ? "" : value;
+export const CountryField: React.FC<CountryFieldProps> = ({ value, onChange, ...selectProps }) => {
+    const options = useMemo(() => {
+        const listed = getProfileCountryOptions();
 
-    return (
-        <div className='flex flex-col gap-2'>
-            <Select
-                {...selectProps}
-                options={options}
-                value={isOther ? OTHER_COUNTRY.value : value}
-                disabled={disabled}
-                onChange={onChange}
-            />
-            {isOther && (
-                <Input
-                    variant={"secondary"}
-                    placeholder='Escreva o nome do país'
-                    aria-label='Nome do país'
-                    maxLength={60}
-                    value={typed}
-                    disabled={disabled}
-                    onChange={(event) => onChange(event.target.value || OTHER_COUNTRY.value)}
-                    // Um nome que já está na lista ("angola") passa a ser esse país.
-                    onBlur={() => {
-                        if (typed.trim()) onChange(getTaxonomy().id(typed.trim(), ["country"]));
-                    }}
-                />
-            )}
-        </div>
-    );
+        return value && !listed.some((option) => option.value === value)
+            ? [{ label: getTaxonomy().label(value, ["country"]), value }, ...listed]
+            : listed;
+    }, [value]);
+
+    return <Select {...selectProps} options={options} value={value} onChange={onChange} />;
 };

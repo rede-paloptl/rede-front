@@ -36,25 +36,27 @@ import {
 } from "./shared";
 
 // Opcao 01 "Pulso" — a escolhida pela cliente. O mapa fica ao fundo; o titulo
-// e os numeros a esquerda; a direita o cartao de vidro com cada pais e a
-// Diaspora, que tambem serve para escolher. Escolher faz zoom e troca o
-// titulo e os numeros no mesmo sitio.
+// e os numeros a esquerda; a direita o cartao de vidro com cada pais, que
+// tambem serve para escolher. Escolher faz zoom e troca o titulo e os numeros
+// no mesmo sitio. A Diaspora e de cada pais: aparece nos numeros de cada um.
+//
+// layout "suggestion" (proposta de melhoria, em /mapas): sem o cartao da
+// direita; os numeros da esquerda ficam num cartao que mostra a rede inteira e
+// muda para o pais em que se passa ou que se escolhe.
 
 const WIDTH = 1600;
 const HEIGHT = 900;
 const OVERVIEW: View = { center: [34, -2], zoom: 1 };
+// Sem o cartao da direita, Africa chega-se para a direita: o cartao da
+// esquerda nao tapa Cabo Verde nem a Guine-Bissau.
+const OVERVIEW_SUGGESTION: View = { center: [24, -2], zoom: 1 };
 
-/** Chave da Diaspora; os paises usam o seu id. */
-export const DIASPORA_KEY = "diaspora";
-
-// A Diaspora nao tem sitio no mapa: escolhe-la mantem a vista geral.
-const DIASPORA_VIEW: View = OVERVIEW;
-
-// Cores do mapa 2: terra cinzenta; os paises da REDE mais claros.
+// Cores do mapa 2, 50% mais claras: terra cinzenta; os paises da REDE mais
+// claros ainda.
 const COLORS = {
-  land: "#2B2B2B",
+  land: "#404040",
   landStroke: BRAND.bg,
-  palop: "#6B6B6B",
+  palop: "#A1A1A1",
   lit: "#FDDE68",
   selected: BRAND.yellow,
 } as const;
@@ -71,20 +73,19 @@ interface Place {
   view: View;
 }
 
-const PLACES: Place[] = [
-  ...MAP_COUNTRIES.map((country) => ({
-    key: country.id,
-    name: country.name,
-    subtitle: country.capital,
-    view: { center: country.center, zoom: country.zoom },
-  })),
-  {
-    key: DIASPORA_KEY,
-    name: "Diáspora",
-    subtitle: "Fora dos países da REDE",
-    view: DIASPORA_VIEW,
-  },
-];
+const PLACES: Place[] = MAP_COUNTRIES.map((country) => ({
+  key: country.id,
+  name: country.name,
+  subtitle: country.capital,
+  view: { center: country.center, zoom: country.zoom },
+}));
+
+// Pixeis (no mapa de 1600) por grau de longitude, com a escala da projeccao.
+const DEGREE = (440 * Math.PI) / 180;
+const AFRICA_LONGITUDE = 20;
+
+// Festivais e Instituicoes ainda nao vem da API: sao sempre zero, sem espera.
+const isLiveRow = (row: number) => row !== 2 && row !== 3;
 
 const placeOf = (key: string | null) =>
   PLACES.find((place) => place.key === key) ?? null;
@@ -148,14 +149,14 @@ const StatBlock: React.FC<{
   <div
     className={cn(
       "mp-anim mp-fade-up flex items-center gap-4 border-b border-white/15 last:border-b-0",
-      compact ? "py-2.5" : "py-3.5",
+      compact ? "py-2" : "py-3.5",
     )}
     style={{ "--d": delay } as React.CSSProperties}
   >
     <span
       className={cn(
         "min-w-[3ch] leading-none font-bold tabular-nums",
-        compact ? "text-4xl xl:text-5xl" : "text-5xl xl:text-6xl",
+        compact ? "text-4xl" : "text-5xl xl:text-6xl",
         highlight ? "text-rede-yellow" : "text-white",
       )}
     >
@@ -173,6 +174,8 @@ export interface MapPulseProps {
   onSelectKey?: (key: string | null) => void;
   /** Perfis a contar; sem isto conta a rede inteira. */
   profiles?: ProfileType[];
+  /** "suggestion": sem o cartao da direita; o da esquerda muda com o mapa. */
+  layout?: "chosen" | "suggestion";
   className?: string;
 }
 
@@ -180,18 +183,22 @@ export const MapPulse: React.FC<MapPulseProps> = ({
   selectedKey,
   onSelectKey,
   profiles,
+  layout = "chosen",
   className,
 }) => {
+  const isSuggestion = layout === "suggestion";
+  const overview = isSuggestion ? OVERVIEW_SUGGESTION : OVERVIEW;
   const stageRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
   const inView = useInView(stageRef, 0.2);
-  const { status, byId, totals, max, diaspora } = useCountryStats(profiles);
+  const { status, byId, totals, max } = useCountryStats(profiles);
 
   const [ownKey, setOwnKey] = useState<string | null>(null);
   const isControlled = selectedKey !== undefined;
   const activeKey = isControlled ? selectedKey : ownKey;
   const selected = placeOf(activeKey);
 
-  const { view, flyTo } = useCamera(selected?.view ?? OVERVIEW);
+  const { view, flyTo } = useCamera(selected?.view ?? overview);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [spotlight, setSpotlight] = useState(0);
 
@@ -212,10 +219,20 @@ export const MapPulse: React.FC<MapPulseProps> = ({
       firstFlight.current = false;
       return;
     }
-    flyTo(placeOf(activeKey)?.view ?? OVERVIEW);
-  }, [activeKey, flyTo]);
+    flyTo(placeOf(activeKey)?.view ?? overview);
+  }, [activeKey, flyTo, overview]);
 
-  // Enquanto ninguem escolhe, o destaque passeia pelos paises e pela Diaspora.
+  // No telemovel o mapa e mais largo que o ecra: na proposta abre ja com
+  // Africa ao centro, em vez da America do Sul.
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!isSuggestion || !scroller) return;
+
+    const africa = (WIDTH / 2 + (AFRICA_LONGITUDE - overview.center[0]) * DEGREE) / WIDTH;
+    scroller.scrollLeft = africa * scroller.scrollWidth - scroller.clientWidth / 2;
+  }, [isSuggestion, overview]);
+
+  // Enquanto ninguem escolhe, o destaque passeia pelos paises.
   useEffect(() => {
     if (!inView || selected || hoveredKey) return;
 
@@ -235,12 +252,11 @@ export const MapPulse: React.FC<MapPulseProps> = ({
   );
 
   const litKey = selected?.key ?? hoveredKey ?? PLACES[spotlight].key;
-  const zoomed = selected !== null && selected.key !== DIASPORA_KEY;
+  const zoomed = selected !== null;
   // Os marcadores mantem o tamanho no ecra durante o zoom.
   const k = 1 / view.zoom;
 
-  const statsOf = (key: string): CountryStats =>
-    key === DIASPORA_KEY ? diaspora : byId[key];
+  const statsOf = (key: string): CountryStats => byId[key];
 
   // Mais gente, quadrado mais intenso (como no cartao do mapa 4).
   const intensity = (key: string) =>
@@ -277,6 +293,10 @@ export const MapPulse: React.FC<MapPulseProps> = ({
     [],
   );
 
+  // Na proposta, o cartao da esquerda segue o pais em que se passa (ou o
+  // escolhido); no mapa escolhido, so a escolha.
+  const shown = isSuggestion ? (placeOf(hoveredKey) ?? selected) : selected;
+
   // Os mesmos numeros do cartao da REDE quando ha escolha; os totais quando nao.
   const stats: {
     label: string;
@@ -284,12 +304,12 @@ export const MapPulse: React.FC<MapPulseProps> = ({
     value: number;
     status: typeof status;
     highlight?: boolean;
-  }[] = selected
-    ? statRows(statsOf(selected.key)).map(([label, value], index) => ({
+  }[] = shown
+    ? statRows(statsOf(shown.key)).map(([label, value], index) => ({
         label: label.toLowerCase(),
         short: label,
         value,
-        status: index < 2 ? status : "ready",
+        status: isLiveRow(index) ? status : "ready",
         highlight: index === 0,
       }))
     : [
@@ -306,7 +326,13 @@ export const MapPulse: React.FC<MapPulseProps> = ({
           status,
         },
         {
-          label: "países e a Diáspora numa só rede",
+          label: "na Diáspora",
+          short: "Diáspora",
+          value: totals.diaspora,
+          status,
+        },
+        {
+          label: "países numa só rede",
           short: "Países",
           value: MAP_COUNTRIES.length,
           status: "ready",
@@ -315,6 +341,10 @@ export const MapPulse: React.FC<MapPulseProps> = ({
       ];
 
   const titleKey = selected?.key ?? "all";
+  const statsKey = shown?.key ?? "all";
+  // Passar no mapa troca os numeros logo, sem a espera da primeira entrada.
+  const statDelay = (first: number, later: number) =>
+    isSuggestion && hoveredKey ? `${later}ms` : delay(first, later);
 
   const card = (
     <div className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.06] p-4 shadow-2xl backdrop-blur-md lg:p-5">
@@ -345,11 +375,7 @@ export const MapPulse: React.FC<MapPulseProps> = ({
           return (
             <li
               key={place.key}
-              className={cn(
-                "mp-anim mp-slide-left",
-                place.key === DIASPORA_KEY &&
-                  "mt-1 border-t border-white/10 pt-1",
-              )}
+              className="mp-anim mp-slide-left"
               style={
                 { "--d": `${1000 + index * 100}ms` } as React.CSSProperties
               }
@@ -383,12 +409,7 @@ export const MapPulse: React.FC<MapPulseProps> = ({
                     {formatStat(status, placeStats.total)}
                   </span>
                   <span
-                    className={cn(
-                      "size-4 shrink-0 bg-rede-yellow transition-transform duration-300",
-                      place.key === DIASPORA_KEY
-                        ? "rounded-full"
-                        : "rounded-[4px]",
-                    )}
+                    className="size-4 shrink-0 rounded-[4px] bg-rede-yellow transition-transform duration-300"
                     style={{
                       opacity: isSelected ? 1 : intensity(place.key),
                       transform: open ? "scale(1.25)" : undefined,
@@ -410,7 +431,7 @@ export const MapPulse: React.FC<MapPulseProps> = ({
                         className="flex items-baseline justify-end gap-1.5 pt-2"
                       >
                         <span className="text-base leading-none font-bold text-rede-yellow tabular-nums">
-                          {row < 2 ? formatStat(status, value) : value}
+                          {isLiveRow(row) ? formatStat(status, value) : value}
                         </span>
                         <span className="text-[11px] text-white/60">
                           {label}
@@ -427,6 +448,19 @@ export const MapPulse: React.FC<MapPulseProps> = ({
     </div>
   );
 
+  const statBlocks = stats.map((stat, index) => (
+    <StatBlock
+      key={stat.label}
+      delay={statDelay(1100 + index * 150, 400 + index * 120)}
+      highlight={stat.highlight}
+      compact={stats.length > 3}
+      value={
+        <CountUp value={stat.value} active={inView} status={stat.status} />
+      }
+      label={stat.label}
+    />
+  ));
+
   return (
     <div
       ref={stageRef}
@@ -436,14 +470,17 @@ export const MapPulse: React.FC<MapPulseProps> = ({
         className,
       )}
     >
-      <div className="relative w-full overflow-x-auto lg:overflow-hidden">
+      <div
+        ref={scrollerRef}
+        className="relative w-full overflow-x-auto lg:overflow-hidden"
+      >
         <ComposableMap
           projection="geoMercator"
-          projectionConfig={{ scale: 440, center: OVERVIEW.center }}
+          projectionConfig={{ scale: 440, center: overview.center }}
           width={WIDTH}
           height={HEIGHT}
           className="block h-auto w-[1100px] lg:w-full"
-          aria-label="Mapa dos PALOP, de Timor-Leste e da Diáspora"
+          aria-label="Mapa dos PALOP e de Timor-Leste"
         >
           <ZoomableGroup
             center={view.center}
@@ -648,30 +685,47 @@ export const MapPulse: React.FC<MapPulseProps> = ({
             </button>
           )}
         </div>
+
+        {/* Proposta: os numeros num cartao de vidro a esquerda, que acompanha o
+            mapa (rede inteira, ou o pais em que se passa ou que se escolhe). */}
+        {isSuggestion && (
+          <div className="mt-6 hidden w-[300px] lg:block">
+            <div
+              className="mp-anim mp-fade-up rounded-2xl border border-white/10 bg-white/[0.06] p-5 shadow-2xl backdrop-blur-md"
+              style={{ "--d": "800ms" } as React.CSSProperties}
+            >
+              <div
+                key={`card-head-${statsKey}`}
+                className="mp-anim mp-fade-up flex items-baseline justify-between gap-3 border-b border-white/10 pb-3"
+                style={{ "--d": statDelay(1000, 0) } as React.CSSProperties}
+              >
+                <span className="text-base font-bold text-white">
+                  {shown ? shown.name : "Toda a REDE"}
+                </span>
+                <span className="text-xs text-white/60">
+                  {shown ? shown.subtitle : "PALOP + Timor-Leste"}
+                </span>
+              </div>
+              <div key={`card-stats-${statsKey}`}>{statBlocks}</div>
+              {!shown && (
+                <p className="mt-3 text-[11px] leading-snug text-white/50">
+                  Passa num país para ver os seus números; clica para o escolher.
+                </p>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Esquerda, a meia altura: alinhados com o cartao da direita. */}
-      <div
-        key={`stats-${titleKey}`}
-        className="pointer-events-none absolute top-1/2 left-10 hidden w-[17%] max-w-[240px] -translate-y-1/2 lg:block"
-      >
-        {stats.map((stat, index) => (
-          <StatBlock
-            key={stat.label}
-            delay={delay(1100 + index * 150, 400 + index * 120)}
-            highlight={stat.highlight}
-            compact={stats.length > 3}
-            value={
-              <CountUp
-                value={stat.value}
-                active={inView}
-                status={stat.status}
-              />
-            }
-            label={stat.label}
-          />
-        ))}
-      </div>
+      {!isSuggestion && (
+        <div
+          key={`stats-${titleKey}`}
+          className="pointer-events-none absolute top-[56%] left-10 hidden w-[17%] max-w-[240px] -translate-y-1/2 lg:block"
+        >
+          {statBlocks}
+        </div>
+      )}
 
       <div className="absolute bottom-6 left-6 hidden max-w-xs lg:bottom-10 lg:left-10 lg:block">
         <p
@@ -684,23 +738,22 @@ export const MapPulse: React.FC<MapPulseProps> = ({
       </div>
 
       {/* Direita: o cartao de vidro, que tambem serve para escolher. */}
-      <div className="absolute top-1/2 right-6 hidden w-[26%] max-w-[340px] -translate-y-1/2 lg:block xl:right-[12%] xl:w-[22%]">
-        <div
-          className="mp-anim mp-fade-up"
-          style={{ "--d": "800ms" } as React.CSSProperties}
-        >
-          {card}
+      {!isSuggestion && (
+        <div className="absolute top-1/2 right-6 hidden w-[26%] max-w-[340px] -translate-y-1/2 lg:block xl:right-[12%] xl:w-[22%]">
+          <div
+            className="mp-anim mp-fade-up"
+            style={{ "--d": "800ms" } as React.CSSProperties}
+          >
+            {card}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Em ecras pequenos os numeros e o cartao ficam por baixo do mapa. */}
       <div className="lg:hidden">
         <div
-          key={`mobile-${titleKey}`}
-          className={cn(
-            "grid gap-2 border-t border-white/10 px-4 py-5",
-            stats.length > 3 ? "grid-cols-4" : "grid-cols-3",
-          )}
+          key={`mobile-${statsKey}`}
+          className="grid grid-cols-3 gap-x-2 gap-y-4 border-t border-white/10 px-4 py-5"
         >
           {stats.map((stat) => (
             <div key={stat.label} className="text-center">
@@ -720,7 +773,7 @@ export const MapPulse: React.FC<MapPulseProps> = ({
             </div>
           ))}
         </div>
-        <div className="px-4 pb-4">{card}</div>
+        {!isSuggestion && <div className="px-4 pb-4">{card}</div>}
       </div>
     </div>
   );

@@ -142,7 +142,7 @@ const apiFields: Record<string, { label: string; step: MiniStepKey }> = {
     artisticName: { label: "Nome Artistico", step: "identity" },
     birthDate: { label: "Data de Nascimento", step: "identity" },
     country: { label: "País", step: "contact" },
-    city: { label: "Cidade", step: "contact" },
+    city: { label: "Localidade/Cidade", step: "contact" },
     professionalEmail: { label: "Email Profissional", step: "contact" },
     professionalPhone: { label: "Telefone profissional", step: "contact" },
     associatedWithCompany: { label: "Empresa ou colectivo", step: "association" },

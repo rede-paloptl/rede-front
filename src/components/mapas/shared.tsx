@@ -160,15 +160,17 @@ export interface CountryStats {
   individual: number;
   company: number;
   total: number;
+  /** Quantos deste pais vivem fora dele (cidade "Diaspora"). */
+  diaspora: number;
 }
 
-const EMPTY: CountryStats = { individual: 0, company: 0, total: 0 };
+const EMPTY: CountryStats = { individual: 0, company: 0, total: 0, diaspora: 0 };
 
 // Numeros por pais a partir dos mesmos perfis da pagina REDE (a lista vem da
 // API e fica em cache entre os quatro mapas). Na pagina REDE chegam os perfis
 // ja filtrados pela pesquisa, para o mapa acompanhar a lista.
 //
-// Quem vive na Diaspora conta no seu pais e tambem na Diaspora.
+// A Diaspora e de cada pais: quem vive fora conta no seu pais, e tambem a parte.
 export const useCountryStats = (scoped?: ProfileType[]) => {
   const network = useNetworkProfiles();
   const profiles = scoped ?? network.profiles;
@@ -187,15 +189,7 @@ export const useCountryStats = (scoped?: ProfileType[]) => {
       MAP_COUNTRIES.map((country) => [country.id, { ...EMPTY }]),
     );
 
-    const diaspora: CountryStats = { ...EMPTY };
-
     profiles.forEach((profile: ProfileType) => {
-      if (isDiaspora(profile.city)) {
-        if (profile.type === companyTypeId) diaspora.company += 1;
-        else diaspora.individual += 1;
-        diaspora.total += 1;
-      }
-
       const id = profile.country && idByValue.get(profile.country);
       if (!id) return;
 
@@ -203,6 +197,7 @@ export const useCountryStats = (scoped?: ProfileType[]) => {
       else byId[id].individual += 1;
 
       byId[id].total += 1;
+      if (isDiaspora(profile.city)) byId[id].diaspora += 1;
     });
 
     const totals = Object.values(byId).reduce(
@@ -210,13 +205,14 @@ export const useCountryStats = (scoped?: ProfileType[]) => {
         individual: sum.individual + stats.individual,
         company: sum.company + stats.company,
         total: sum.total + stats.total,
+        diaspora: sum.diaspora + stats.diaspora,
       }),
       { ...EMPTY },
     );
 
     const max = Math.max(0, ...Object.values(byId).map((stats) => stats.total));
 
-    return { status, byId, totals, max, diaspora };
+    return { status, byId, totals, max };
   }, [profiles, status]);
 };
 
@@ -235,6 +231,7 @@ export const statRows = (stats: CountryStats): [string, number][] => [
   ["Empresas", stats.company],
   ["Festivais", 0],
   ["Instituições", 0],
+  ["Na Diáspora", stats.diaspora],
 ];
 
 // Dispara uma unica vez, quando o mapa entra no ecra: as animacoes de entrada

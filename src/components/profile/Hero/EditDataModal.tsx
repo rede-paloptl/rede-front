@@ -1,14 +1,15 @@
 "use client"
 
-import { ReactNode, useMemo, useState } from "react"
+import { ReactNode, useState } from "react"
 import { X } from "lucide-react"
 import { User } from "@/types/User"
 import { SocialNetwork } from "@/types/Profile"
 import { isValidEmail, isValidSocialLink, toSocialUrl } from "@/lib/profileValidation"
 import { customBlur } from "@/app/fonts"
 import { socialFields } from "@/components/Auth/data"
-import { getProfileCityOptions, getTaxonomy, isProfileCountry } from "@/lib/taxonomy"
+import { getTaxonomy, isProfileCountry } from "@/lib/taxonomy"
 import { CountryField } from "@/components/Auth/CountryField";
+import { RegionCityFields } from "@/components/Auth/RegionCityFields";
 import { PhoneField } from "@/components/ui/phone-input";
 import { getCoreSkillOptions, getSkillOptions, toSkillId, toSkillLabel } from "../Bio/SectionEditSkills"
 import { Button } from "@/components/ui/button"
@@ -164,16 +165,6 @@ const EditDataForm: React.FC<EditDataModalProps> = ({ profile, profileData, isSa
 
   const serviceOptions = getTaxonomy().services;
 
-  // Todas as cidades do pais, em qualquer provincia. Uma cidade gravada que
-  // entretanto saiu da lista continua visivel, para nao se perder.
-  const cityOptions = useMemo(() => {
-    const options = getProfileCityOptions(values.country);
-
-    return values.city && !options.some((option) => option.value === values.city)
-      ? [{ label: getTaxonomy().label(values.city, ["city"]), value: values.city }, ...options]
-      : options;
-  }, [values.country, values.city]);
-
   const coreSkillOptions = getCoreSkillOptions(profileData).filter((option) => !values.coreSkills.includes(option.value));
   const skillOptions = getSkillOptions(profileData).filter((option) => !values.skills.includes(option.value));
   const serviceOptionsAvailable = serviceOptions.filter((option) => !values.services.includes(option.value));
@@ -315,17 +306,18 @@ const EditDataForm: React.FC<EditDataModalProps> = ({ profile, profileData, isSa
               {...selectClassNames}
             />
           </Field>
-          <Field label="Cidade">
-            <Select
-              variant="secondary"
-              options={cityOptions}
-              value={values.city}
-              placeholder={values.country ? "Selecione a cidade" : "Selecione o país primeiro"}
-              disabled={isSaving || !values.country}
-              onChange={(value) => set("city", value)}
-              {...selectClassNames}
-            />
-          </Field>
+          <RegionCityFields
+            country={values.country}
+            city={values.city}
+            disabled={isSaving}
+            onCityChange={(value) => set("city", value)}
+            selectProps={selectClassNames}
+            renderField={(label, control) => (
+              <Field key={label} label={label}>
+                {control}
+              </Field>
+            )}
+          />
           <Field label="Email profissional" error={errors.professionalEmail}>
             <Input variant="secondary" type="email" placeholder="profissional@email.com" value={values.professionalEmail} disabled={isSaving} onChange={(e) => set("professionalEmail", e.target.value)} />
           </Field>

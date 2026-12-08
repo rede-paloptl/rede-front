@@ -63,6 +63,12 @@ const uniqueOptions = (options: SelectItemType[]) => {
     .sort(sortByLabel)
 }
 
+// "Diáspora" vem sempre à cabeça das regiões e das localidades.
+const diasporaFirst = (options: SelectItemType[]) =>
+  options.some((option) => isDiaspora(option.value))
+    ? [DIASPORA, ...options.filter((option) => !isDiaspora(option.value))]
+    : options
+
 // As opcoes tem como value o id do termo (listas geridas em Configuracoes).
 // Do URL ou de uma tag pode chegar o id, o slug antigo ou o nome: a
 // taxonomia resolve os tres.
@@ -345,11 +351,11 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
     profileTypeIdBySlug,
   } = getTaxonomy()
 
-  const provinceOptions = selectedCountry
+  const provinceOptions = diasporaFirst(selectedCountry
     ? provincesByCountry[selectedCountry] ?? []
-    : uniqueOptions(Object.values(provincesByCountry).flat())
+    : uniqueOptions(Object.values(provincesByCountry).flat()))
 
-  const cityOptions =
+  const cityOptions = diasporaFirst(
     selectedCountry && selectedProvince
       ? citiesByCountryAndProvince[selectedCountry]?.[
           selectedProvince
@@ -364,7 +370,7 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
             Object.values(citiesByCountryAndProvince).flatMap((provinceMap) =>
               Object.values(provinceMap).flat(),
             ),
-          )
+          ))
 
   const categoryOptions = getCategoryOptions(selectedType)
   const subCategoryOptions = getSubCategoryOptions(

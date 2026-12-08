@@ -2,8 +2,7 @@
 
 import React, { useCallback, useMemo } from "react";
 
-import { DIASPORA, isDiaspora } from "@/lib/taxonomy";
-import { DIASPORA_KEY, MapPulse } from "../mapas/MapPulse";
+import { MapPulse } from "../mapas/MapPulse";
 import { MAP_COUNTRIES } from "../mapas/shared";
 import "../mapas/mapas.css";
 import { filterProfiles } from "./actions";
@@ -24,7 +23,7 @@ export const NetworkMap: React.FC = () => {
   const { profiles } = useNetworkProfiles();
 
   // Os numeros seguem a pesquisa, menos o sitio: esse e dado pelo proprio
-  // mapa, e cada pais (e a Diaspora) precisa do seu numero.
+  // mapa, e cada pais precisa do seu numero (com a sua Diaspora).
   const scoped = useMemo(
     () =>
       filterProfiles(profiles, {
@@ -36,24 +35,10 @@ export const NetworkMap: React.FC = () => {
     [filters, profiles],
   );
 
-  const selectedKey =
-    (filters.country && mapKeyOfCountry(filters.country)) ||
-    (isDiaspora(filters.province) || isDiaspora(filters.city)
-      ? DIASPORA_KEY
-      : null);
+  const selectedKey = (filters.country && mapKeyOfCountry(filters.country)) || null;
 
   const handleSelect = useCallback(
     (key: string | null) => {
-      if (key === DIASPORA_KEY) {
-        setFilters({
-          ...filters,
-          country: "",
-          province: DIASPORA.value,
-          city: DIASPORA.value,
-        });
-        return;
-      }
-
       const country = MAP_COUNTRIES.find((item) => item.id === key);
 
       // A regiao e a localidade que estivessem escolhidas deixam de fazer

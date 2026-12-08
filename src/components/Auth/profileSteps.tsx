@@ -3,10 +3,10 @@
 import { useState } from "react";
 
 import { Input } from "../ui/Input";
-import { Select } from "../ui/select";
 import { socialFields } from "./data";
-import { getProfileCityOptions, getTaxonomy } from "@/lib/taxonomy";
+import { getTaxonomy } from "@/lib/taxonomy";
 import { CountryField } from "./CountryField";
+import { RegionCityFields } from "./RegionCityFields";
 import { PhoneField } from "@/components/ui/phone-input";
 import { isValidEmail, isValidSocialLink, toSocialUrl } from "@/lib/profileValidation";
 import { SocialNetwork } from "@/types/Profile";
@@ -78,9 +78,6 @@ type ContactFieldsProps = {
 };
 
 export const ContactFields: React.FC<ContactFieldsProps> = ({ profileData, isEmailOptional, onCountryChange, onFieldChange }) => {
-    // As cidades terminam em "Outra".
-    // Todas as cidades do país, em qualquer província.
-    const cityOptions = getProfileCityOptions(profileData.country);
     // O erro só aparece depois de a pessoa sair do campo.
     const [isEmailTouched, setIsEmailTouched] = useState(false);
     const isEmailInvalid = isEmailTouched && hasText(profileData.professionalEmail) && !isValidEmail(profileData.professionalEmail);
@@ -92,10 +89,17 @@ export const ContactFields: React.FC<ContactFieldsProps> = ({ profileData, isEma
                     <label className={labelClassName}>País</label>
                     <CountryField variant={"secondary"} value={profileData.country} onChange={onCountryChange} placeholder='Selecione o país' />
                 </div>
-                <div className={fieldGroupClassName}>
-                    <label className={labelClassName}>Cidade</label>
-                    <Select variant={"secondary"} options={cityOptions} value={profileData.city} onChange={(value) => onFieldChange("city", value)} placeholder={profileData.country ? 'Selecione a cidade' : 'Selecione o país primeiro'} disabled={!profileData.country} />
-                </div>
+                <RegionCityFields
+                    country={profileData.country}
+                    city={profileData.city}
+                    onCityChange={(value) => onFieldChange("city", value)}
+                    renderField={(label, control) => (
+                        <div className={fieldGroupClassName} key={label}>
+                            <label className={labelClassName}>{label}</label>
+                            {control}
+                        </div>
+                    )}
+                />
             </div>
             <div className={fieldGroupClassName}>
                 <label className={labelClassName} htmlFor='professionalEmailField'>Email Profissional{isEmailOptional && " (opcional)"}</label>
