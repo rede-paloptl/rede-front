@@ -40,9 +40,10 @@ import {
 // tambem serve para escolher. Escolher faz zoom e troca o titulo e os numeros
 // no mesmo sitio. A Diaspora e de cada pais: aparece nos numeros de cada um.
 //
-// layout "suggestion" (proposta de melhoria, em /mapas): sem o cartao da
-// direita; os numeros da esquerda ficam num cartao que mostra a rede inteira e
-// muda para o pais em que se passa ou que se escolhe.
+// layout "suggestion" (proposta de melhoria, em /mapas): um so cartao a
+// direita. Comeca com os numeros da rede inteira; ao clicar num pais (no mapa
+// ou num marcador) passa a lista de paises do cartao da REDE, com o escolhido
+// aberto e os numeros a deslizar.
 
 const WIDTH = 1600;
 const HEIGHT = 900;
@@ -243,6 +244,15 @@ export const MapPulse: React.FC<MapPulseProps> = ({
     return () => window.clearInterval(timer);
   }, [inView, selected, hoveredKey]);
 
+  // Na proposta a lista entra com o pais fechado e abre-se logo a seguir,
+  // para os numeros deslizarem tambem na primeira escolha.
+  const [revealedKey, setRevealedKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (!isSuggestion) return;
+    const timer = window.setTimeout(() => setRevealedKey(activeKey), 250);
+    return () => window.clearTimeout(timer);
+  }, [isSuggestion, activeKey]);
+
   const choose = useCallback(
     (key: string | null) => {
       if (!isControlled) setOwnKey(key);
@@ -293,9 +303,9 @@ export const MapPulse: React.FC<MapPulseProps> = ({
     [],
   );
 
-  // Na proposta, o cartao da esquerda segue o pais em que se passa (ou o
-  // escolhido); no mapa escolhido, so a escolha.
-  const shown = isSuggestion ? (placeOf(hoveredKey) ?? selected) : selected;
+  // Os numeros seguem so a escolha: passar no mapa acende o pais, mas o
+  // cartao so muda ao clicar.
+  const shown = selected;
 
   // Os mesmos numeros do cartao da REDE quando ha escolha; os totais quando nao.
   const stats: {
@@ -342,9 +352,7 @@ export const MapPulse: React.FC<MapPulseProps> = ({
 
   const titleKey = selected?.key ?? "all";
   const statsKey = shown?.key ?? "all";
-  // Passar no mapa troca os numeros logo, sem a espera da primeira entrada.
-  const statDelay = (first: number, later: number) =>
-    isSuggestion && hoveredKey ? `${later}ms` : delay(first, later);
+  const statDelay = delay;
 
   const card = (
     <div className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.06] p-4 shadow-2xl backdrop-blur-md lg:p-5">
@@ -369,7 +377,9 @@ export const MapPulse: React.FC<MapPulseProps> = ({
       <ul className="flex flex-col" onMouseLeave={() => setHoveredKey(null)}>
         {PLACES.map((place, index) => {
           const isSelected = selected?.key === place.key;
-          const open = isSelected || hoveredKey === place.key;
+          const isRevealed = isSelected && (!isSuggestion || revealedKey === place.key);
+          // O rato no pais clicado nao abre a linha antes do tempo.
+          const open = isRevealed || (hoveredKey === place.key && !(isSuggestion && isSelected));
           const placeStats = statsOf(place.key);
 
           return (
@@ -377,7 +387,7 @@ export const MapPulse: React.FC<MapPulseProps> = ({
               key={place.key}
               className="mp-anim mp-slide-left"
               style={
-                { "--d": `${1000 + index * 100}ms` } as React.CSSProperties
+                { "--d": delay(1000 + index * 100, index * 60) } as React.CSSProperties
               }
             >
               <button
@@ -690,30 +700,36 @@ export const MapPulse: React.FC<MapPulseProps> = ({
       {/* Proposta: os numeros num cartao de vidro a direita, que acompanha o
           mapa (rede inteira, ou o pais em que se passa ou que se escolhe). */}
       {isSuggestion && (
-          <div className="absolute top-1/2 right-[124px] hidden w-[300px] -translate-y-1/2 lg:block xl:right-[140px]">
-            <div
-              className="mp-anim mp-fade-up rounded-2xl border border-white/10 bg-white/[0.06] p-5 shadow-2xl backdrop-blur-md"
-              style={{ "--d": "800ms" } as React.CSSProperties}
-            >
+          <div className="absolute top-1/2 right-[124px] hidden w-[320px] -translate-y-1/2 lg:block xl:right-[140px]">
+            {selected ? (
+              // Depois de escolher: a lista do cartao da REDE, com o pais
+              // escolhido aberto (os numeros deslizam).
               <div
-                key={`card-head-${statsKey}`}
-                className="mp-anim mp-fade-up flex items-baseline justify-between gap-3 border-b border-white/10 pb-3"
-                style={{ "--d": statDelay(1000, 0) } as React.CSSProperties}
+                key="card-list"
+                className="mp-anim mp-fade-up"
+                style={{ "--d": "0ms" } as React.CSSProperties}
               >
-                <span className="text-base font-bold text-white">
-                  {shown ? shown.name : "Toda a REDE"}
-                </span>
-                <span className="text-xs text-white/60">
-                  {shown ? shown.subtitle : "PALOP + Timor-Leste"}
-                </span>
+                {card}
               </div>
-              <div key={`card-stats-${statsKey}`}>{statBlocks}</div>
-              {!shown && (
+            ) : (
+              <div
+                key="card-overview"
+                className="mp-anim mp-fade-up rounded-2xl border border-white/10 bg-white/[0.06] p-5 shadow-2xl backdrop-blur-md"
+                style={{ "--d": delay(800, 0) } as React.CSSProperties}
+              >
+                <div
+                  className="mp-anim mp-fade-up flex items-baseline justify-between gap-3 border-b border-white/10 pb-3"
+                  style={{ "--d": statDelay(1000, 100) } as React.CSSProperties}
+                >
+                  <span className="text-base font-bold text-white">Toda a REDE</span>
+                  <span className="text-xs text-white/60">PALOP + Timor-Leste</span>
+                </div>
+                {statBlocks}
                 <p className="mt-3 text-[11px] leading-snug text-white/50">
-                  Passa num país para ver os seus números; clica para o escolher.
+                  Clica num país no mapa para ver os seus números.
                 </p>
-              )}
-            </div>
+              </div>
+            )}
           </div>
       )}
 
@@ -773,7 +789,7 @@ export const MapPulse: React.FC<MapPulseProps> = ({
             </div>
           ))}
         </div>
-        {!isSuggestion && <div className="px-4 pb-4">{card}</div>}
+        {(!isSuggestion || selected) && <div className="px-4 pb-4">{card}</div>}
       </div>
     </div>
   );
