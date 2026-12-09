@@ -172,7 +172,15 @@ export type AgencySettings = {
 export type FilmCommissionBlock = {
   title: string;
   text: string;
+  /** Ate 4 documentos para ver e descarregar. Sem endereco: nao aparece no site. */
+  documents: FilmCommissionDocument[];
+  /** Onde ficam os documentos: entre o titulo e o texto, ou no fim da seccao. */
+  documentsPosition: FilmCommissionDocumentsPosition;
 };
+
+export const filmCommissionDocumentsPositions = ["afterTitle", "end"] as const;
+
+export type FilmCommissionDocumentsPosition = (typeof filmCommissionDocumentsPositions)[number];
 
 /** Cartao ou linha de uma seccao da Film Commission. */
 export type FilmCommissionItem = {
@@ -181,7 +189,7 @@ export type FilmCommissionItem = {
   text: string;
 };
 
-/** Documento em "Acompanhar o trabalho". Sem endereco: nao aparece no site. */
+/** Documento de uma seccao da Film Commission. Sem endereco: nao aparece no site. */
 export type FilmCommissionDocument = {
   id: string;
   label: string;
@@ -202,8 +210,8 @@ export type FilmCommissionSettings = {
   network: FilmCommissionBlock & { subtitle: string; items: FilmCommissionItem[] };
   /** Manual de Procedimentos. */
   manual: FilmCommissionBlock;
-  /** Acompanhar o trabalho: documentos entre o titulo e o texto. */
-  follow: FilmCommissionBlock & { documents: FilmCommissionDocument[] };
+  /** Acompanhar o trabalho. */
+  follow: FilmCommissionBlock;
 };
 
 export type SeoSettings = {
@@ -566,10 +574,14 @@ export const defaultSiteSettings: SiteSettings = {
     doing: {
       title: "O que estamos a fazer",
       text: "A REDE está a desenvolver um estudo que dará origem a um documento de recomendações sobre a implementação do modelo de Film Commissions nos PALOP e em Timor-Leste.\n\nO trabalho junta três coisas: analisar a legislação em vigor em cada país, estudar exemplos internacionais que funcionam, e ouvir quem produz — para perceber como as coisas acontecem na prática, e não apenas como estão escritas.\n\nNão partimos de um modelo pré-definido. As tipologias em estudo estão descritas abaixo e serão avaliadas com base na evidência recolhida.",
+      documents: [],
+      documentsPosition: "end",
     },
     where: {
       title: "Onde estamos",
       text: "Existe uma análise preliminar da legislação de cinema e audiovisual dos países da rede, que identifica três estágios distintos de maturidade regulatória. Essa base está agora a ser aprofundada, validada e completada com os coordenadores nacionais.",
+      documents: [],
+      documentsPosition: "end",
       stagesTitle: "Três estágios identificados",
       stages: [
         { id: "lei-setorial", title: "Lei setorial em vigor", text: "Existe uma lei setorial em vigor" },
@@ -584,6 +596,8 @@ export const defaultSiteSettings: SiteSettings = {
     fronts: {
       title: "As frentes\nde trabalho",
       text: "Cinco frentes que sustentam o estudo e o documento de recomendações.",
+      documents: [],
+      documentsPosition: "end",
       items: [
         {
           id: "literatura",
@@ -607,6 +621,8 @@ export const defaultSiteSettings: SiteSettings = {
     hypotheses: {
       title: "Hipóteses em\nestudo",
       text: "Três tipologias de recomendação, identificadas nas notas de trabalho da equipa. Nenhuma está escolhida — serão desenvolvidas, aprofundadas e testadas ao longo do estudo.",
+      documents: [],
+      documentsPosition: "end",
       items: [
         { id: "nacional", title: "Comissão\nnacional", text: "Estrutura de âmbito nacional, em cada país." },
         {
@@ -625,6 +641,8 @@ export const defaultSiteSettings: SiteSettings = {
       title: "Rede regional,\npontes estratégicas",
       subtitle: "Posicionamento em estudo",
       text: "O posicionamento proposto é o de uma **rede regional com pontes estratégicas para os ecossistemas francófono e anglófono**, refletindo as esferas reais de influência cultural e económica dos sete países da rede.",
+      documents: [],
+      documentsPosition: "end",
       items: [
         { id: "franca", title: "França · CNC · AFD · OIF", text: "ecossistema francófono" },
         { id: "africa-do-sul", title: "África do Sul", text: "ecossistema anglófono" },
@@ -634,6 +652,8 @@ export const defaultSiteSettings: SiteSettings = {
     manual: {
       title: "Manual de\nProcedimentos\nde Moçambique",
       text: "A metodologia é qualitativa, comparativa e orientada para a decisão, estando organizada em cinco fases parcialmente sobrepostas. Em paralelo com o estudo, estamos a preparar um **Manual de Procedimentos de Produção Audiovisual para Moçambique**: um guia prático sobre como se filma legalmente no país, dirigido a quem produz cá dentro e a quem chega de fora.\n\nO trabalho assenta em duas fontes. Por um lado, a legislação em vigor — o Decreto n.o 57/2024, que regula a actividade audiovisual e cinematográfica, e o regime dos levantamentos e cinematografia aéreos. Por outro, entrevistas a produtores e fixers com experiência de produção nacional e internacional em Moçambique.\n\nO Manual está organizado em três camadas: um roadmap com o circuito essencial, fichas de procedimento por matéria, e anexos com tabelas, contactos e modelos. **Os procedimentos descritos estão em processo de validação junto das instituições competentes**. O Manual será publicado quando essa validação estiver concluída.",
+      documents: [],
+      documentsPosition: "end",
     },
     follow: {
       title: "Acompanhar o\nTrabalho",
@@ -643,6 +663,7 @@ export const defaultSiteSettings: SiteSettings = {
         { id: "manual-mocambique", label: "Manual de Procedimentos de Produção em Moçambique", url: "" },
         { id: "estudo-film-commissions", label: "Estudo PALOP+TL Film Commissions", url: "" },
       ],
+      documentsPosition: "afterTitle",
     },
   },
   seo: {

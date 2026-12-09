@@ -6,12 +6,15 @@ import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
 
 import { hasText, RichText, TitleLines } from './RichText'
+import { SectionDocuments, visibleDocuments } from './SectionDocuments'
 
 // Textos e estagios em Personalizar > Film Commission.
 export const WhereWeAre: React.FC = () => {
-  const { title, text, stagesTitle, stages } = useSiteSettings().filmCommission.where
+  const block = useSiteSettings().filmCommission.where
+  const { title, text, stagesTitle, stages } = block
+  const hasDocuments = visibleDocuments(block.documents).length > 0
 
-  if (!hasText(title) && !hasText(text) && stages.length === 0) return null
+  if (!hasText(title) && !hasText(text) && stages.length === 0 && !hasDocuments) return null
 
   return (
     <section className="h-auto w-full bg-rede-bg">
@@ -25,6 +28,8 @@ export const WhereWeAre: React.FC = () => {
               <TitleLines text={title} />
             </Heading>
           )}
+
+          <SectionDocuments block={block} position="afterTitle" />
 
           {hasText(text) && (
             <Text className="mx-auto max-w-4xl text-center text-base font-semibold leading-6 sm:text-lg sm:leading-7 lg:text-[20px]">
@@ -65,6 +70,8 @@ export const WhereWeAre: React.FC = () => {
             ))}
           </div>
         )}
+
+        <SectionDocuments block={block} position="end" />
       </div>
     </section>
   )

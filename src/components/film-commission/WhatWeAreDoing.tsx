@@ -6,12 +6,15 @@ import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
 
 import { hasText, RichText, TitleLines } from './RichText'
+import { SectionDocuments, visibleDocuments } from './SectionDocuments'
 
 // Textos em Personalizar > Film Commission.
 export const WhatWeAreDoing: React.FC = () => {
-  const { title, text } = useSiteSettings().filmCommission.doing
+  const block = useSiteSettings().filmCommission.doing
+  const { title, text } = block
+  const hasDocuments = visibleDocuments(block.documents).length > 0
 
-  if (!hasText(title) && !hasText(text)) return null
+  if (!hasText(title) && !hasText(text) && !hasDocuments) return null
 
   return (
     <section className="h-auto w-full bg-rede-surface">
@@ -26,12 +29,16 @@ export const WhatWeAreDoing: React.FC = () => {
             </Heading>
           )}
 
+          <SectionDocuments block={block} position="afterTitle" />
+
           {hasText(text) && (
             <Text className="mx-auto max-w-4xl text-center text-base font-semibold leading-6 sm:text-lg sm:leading-7 lg:text-[20px]">
               <RichText text={text} />
             </Text>
           )}
         </div>
+
+        <SectionDocuments block={block} position="end" />
       </div>
     </section>
   )

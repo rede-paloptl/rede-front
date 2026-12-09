@@ -7,12 +7,15 @@ import { Text } from '@/components/ui/text'
 import { Tag } from '../ui/tag'
 
 import { hasText, RichText, TitleLines } from './RichText'
+import { SectionDocuments, visibleDocuments } from './SectionDocuments'
 
 // Rede regional e pontes estrategicas em Personalizar > Film Commission.
 export const ScreenCommission: React.FC = () => {
-  const { title, subtitle, text, items } = useSiteSettings().filmCommission.network
+  const block = useSiteSettings().filmCommission.network
+  const { title, subtitle, text, items } = block
+  const hasDocuments = visibleDocuments(block.documents).length > 0
 
-  if (!hasText(title) && !hasText(subtitle) && !hasText(text) && items.length === 0) return null
+  if (!hasText(title) && !hasText(subtitle) && !hasText(text) && items.length === 0 && !hasDocuments) return null
 
   return (
     <section className="h-auto w-full bg-rede-surface">
@@ -30,6 +33,8 @@ export const ScreenCommission: React.FC = () => {
           {hasText(subtitle) && (
             <Text className="text-lg text-center font-semibold leading-7 sm:text-[20px] sm:leading-[28px]">{subtitle}</Text>
           )}
+
+          <SectionDocuments block={block} position="afterTitle" />
 
           {hasText(text) && (
             <Text className="mx-auto max-w-4xl text-center text-base font-semibold leading-6 sm:text-lg sm:leading-7 lg:text-[20px]">
@@ -58,6 +63,8 @@ export const ScreenCommission: React.FC = () => {
             </div>
           </div>
         )}
+
+        <SectionDocuments block={block} position="end" />
       </div>
     </section>
   )

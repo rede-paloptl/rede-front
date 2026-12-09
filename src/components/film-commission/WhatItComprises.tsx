@@ -7,12 +7,15 @@ import { Text } from '@/components/ui/text'
 import { Tag } from '../ui/tag'
 
 import { hasText, RichText, TitleLines } from './RichText'
+import { SectionDocuments, visibleDocuments } from './SectionDocuments'
 
 // Frentes de trabalho em Personalizar > Film Commission.
 export const WhatItComprises: React.FC = () => {
-  const { title, text, items } = useSiteSettings().filmCommission.fronts
+  const block = useSiteSettings().filmCommission.fronts
+  const { title, text, items } = block
+  const hasDocuments = visibleDocuments(block.documents).length > 0
 
-  if (!hasText(title) && !hasText(text) && items.length === 0) return null
+  if (!hasText(title) && !hasText(text) && items.length === 0 && !hasDocuments) return null
 
   return (
     <section className="h-auto w-full bg-rede-surface">
@@ -26,6 +29,8 @@ export const WhatItComprises: React.FC = () => {
               <TitleLines text={title} />
             </Heading>
           )}
+
+          <SectionDocuments block={block} position="afterTitle" />
 
           {hasText(text) && (
             <Text className="mx-auto max-w-3xl text-center text-base font-semibold leading-6 sm:text-lg sm:leading-7 lg:text-[20px]">
@@ -57,6 +62,8 @@ export const WhatItComprises: React.FC = () => {
             ))}
           </div>
         )}
+
+        <SectionDocuments block={block} position="end" />
       </div>
     </section>
   )

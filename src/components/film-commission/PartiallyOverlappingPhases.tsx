@@ -6,12 +6,15 @@ import { Heading } from '@/components/ui/heading'
 import { Text } from '@/components/ui/text'
 
 import { hasText, RichText, TitleLines } from './RichText'
+import { SectionDocuments, visibleDocuments } from './SectionDocuments'
 
 // Manual de Procedimentos em Personalizar > Film Commission.
 export const PartiallyOverlappingPhases: React.FC = () => {
-  const { title, text } = useSiteSettings().filmCommission.manual
+  const block = useSiteSettings().filmCommission.manual
+  const { title, text } = block
+  const hasDocuments = visibleDocuments(block.documents).length > 0
 
-  if (!hasText(title) && !hasText(text)) return null
+  if (!hasText(title) && !hasText(text) && !hasDocuments) return null
 
   return (
     <section className="h-auto w-full bg-rede-bg">
@@ -26,12 +29,16 @@ export const PartiallyOverlappingPhases: React.FC = () => {
             </Heading>
           )}
 
+          <SectionDocuments block={block} position="afterTitle" />
+
           {hasText(text) && (
             <Text className="mx-auto max-w-3xl text-center text-base font-semibold leading-6 sm:text-lg sm:leading-7 lg:text-[20px]">
               <RichText text={text} />
             </Text>
           )}
         </div>
+
+        <SectionDocuments block={block} position="end" />
       </div>
     </section>
   )
