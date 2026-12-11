@@ -230,6 +230,16 @@ export const resourceLinkActions = ["open", "download"] as const;
 
 export type ResourceLinkAction = (typeof resourceLinkActions)[number];
 
+/** Ordem dos documentos: a do painel, alfabetica, ou os mais recentes primeiro. */
+export const resourceSorts = ["manual", "alphabetical", "recent"] as const;
+
+export type ResourceSort = (typeof resourceSorts)[number];
+
+/** Titulo dos cartoes da grelha de capas: por cima, por baixo ou escondido. */
+export const resourceCoverTitles = ["above", "below", "hidden"] as const;
+
+export type ResourceCoverTitle = (typeof resourceCoverTitles)[number];
+
 /** Documento (ou link) da pagina Recursos. */
 export type ResourceDocument = {
   id: string;
@@ -238,6 +248,8 @@ export type ResourceDocument = {
   description: string;
   /** PDF carregado, caminho do site ou https://. Vazio: aparece como "Em breve". */
   url: string;
+  /** "2023", "2023-08" ou "2023-08-14". Vazio: sem data (fica no fim, nos mais recentes). */
+  date: string;
   /** Capa, usada na grelha de capas. Vazio: cartao so com o titulo. */
   coverUrl: string;
   /** Vazio: segue o estilo da seccao. */
@@ -267,6 +279,18 @@ export type ResourceSection = {
   linkStyle: ResourceLinkStyle;
   /** Texto do botao, ex: "Ler documento". */
   buttonLabel: string;
+  /** Ordem inicial dos documentos de cada grupo. */
+  sort: ResourceSort;
+  /** Quem visita pode trocar entre A-Z e mais recentes. */
+  showSortOptions: boolean;
+  /** Campo de pesquisa por cima dos documentos. */
+  showSearch: boolean;
+  /** Mostra a data de cada documento. */
+  showDates: boolean;
+  /** Documentos visiveis antes de "Ver mais" (por grupo). 0: todos. */
+  initialCount: number;
+  /** Grelha de capas: onde fica o titulo. */
+  coverTitle: ResourceCoverTitle;
   groups: ResourceGroup[];
 };
 
@@ -308,6 +332,7 @@ const resourceDocument = (id: string, title: string, values: Partial<ResourceDoc
   title,
   description: "",
   url: "",
+  date: "",
   coverUrl: "",
   linkStyle: "",
   buttonLabel: "",
@@ -769,6 +794,12 @@ export const defaultSiteSettings: SiteSettings = {
         layout: "accordion",
         linkStyle: "button",
         buttonLabel: "Ler documento",
+        sort: "manual",
+        showSortOptions: false,
+        showSearch: false,
+        showDates: false,
+        initialCount: 0,
+        coverTitle: "above",
         groups: [
           resourceGroup("angola", "Angola", [
             resourceDocument("angola-lei-cinema", "Lei do Cinema e Audiovisual"),
@@ -792,13 +823,21 @@ export const defaultSiteSettings: SiteSettings = {
         layout: "covers",
         linkStyle: "button",
         buttonLabel: "Ler documento",
+        sort: "recent",
+        showSortOptions: true,
+        showSearch: true,
+        showDates: true,
+        initialCount: 6,
+        coverTitle: "above",
         groups: [
           resourceGroup("estudos", "", [
             resourceDocument("unesco-african-film-industry", "The African Film Industry (UNESCO)", {
+              date: "2021",
               coverUrl: "/assets/resources/estudos/unesco-african-film-industry.jpg",
             }),
             resourceDocument("icc-angola", "Mapping the cultural and creative industries in Angola (UNCTAD)", {
               url: "/assets/resources/estudos/icc-angola.pdf",
+              date: "2023",
               coverUrl: "/assets/resources/estudos/icc-angola.jpg",
             }),
           ]),
@@ -812,6 +851,12 @@ export const defaultSiteSettings: SiteSettings = {
         layout: "covers",
         linkStyle: "button",
         buttonLabel: "Ler documento",
+        sort: "recent",
+        showSortOptions: true,
+        showSearch: false,
+        showDates: true,
+        initialCount: 6,
+        coverTitle: "above",
         groups: [resourceGroup("outros", "", [])],
       },
     ],
@@ -846,4 +891,42 @@ export function withDefaults<T>(defaults: T, value: unknown): T {
   }
 
   return (typeof value === typeof defaults ? value : defaults) as T;
+}
+
+const resourceSectionDefaults: ResourceSection = {
+  id: "",
+  isVisible: true,
+  title: "",
+  text: "",
+  layout: "list",
+  linkStyle: "button",
+  buttonLabel: "Ler documento",
+  sort: "manual",
+  showSortOptions: false,
+  showSearch: false,
+  showDates: false,
+  initialCount: 0,
+  coverTitle: "above",
+  groups: [],
+};
+
+const resourceGroupDefaults: ResourceGroup = { id: "", title: "", isVisible: true, documents: [] };
+
+/**
+ * Completa cada seccao, grupo e documento da pagina Recursos com os valores
+ * por omissao (ex: gravados antes de um campo novo existir).
+ */
+export function normalizeResources(value: ResourcesSettings): ResourcesSettings {
+  return {
+    ...value,
+    sections: value.sections.map((section) => ({
+      ...withDefaults(resourceSectionDefaults, section),
+      groups: withDefaults<ResourceGroup[]>([], section?.groups).map((group) => ({
+        ...withDefaults(resourceGroupDefaults, group),
+        documents: withDefaults<ResourceDocument[]>([], group?.documents).map((document) =>
+          withDefaults(resourceDocument("", ""), document)
+        ),
+      })),
+    })),
+  };
 }

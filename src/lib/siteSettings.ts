@@ -1,4 +1,4 @@
-import { defaultSiteSettings, withDefaults, type SiteLink, type SiteSettings } from '@/types/SiteSettings'
+import { defaultSiteSettings, normalizeResources, withDefaults, type SiteLink, type SiteSettings } from '@/types/SiteSettings'
 
 import { apiBaseUrl } from './api'
 
@@ -30,7 +30,9 @@ export async function fetchSiteSettings(): Promise<SiteSettings> {
   if (!response.ok) throw new Error(`Personalização: ${response.status}`)
 
   // Completa o que faltar (ex: API mais antiga que o site) com os valores originais.
-  return withDefaults(defaultSiteSettings, ((await response.json()) as { settings?: unknown }).settings)
+  const settings = withDefaults(defaultSiteSettings, ((await response.json()) as { settings?: unknown }).settings)
+
+  return { ...settings, resources: normalizeResources(settings.resources) }
 }
 
 /** Nunca lança. */
