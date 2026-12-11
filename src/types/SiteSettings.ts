@@ -19,6 +19,7 @@ export const siteSettingsSections = [
   "about",
   "agency",
   "filmCommission",
+  "resources",
   "seo",
 ] as const;
 
@@ -47,7 +48,7 @@ export type FooterSettings = {
   social: Record<SocialNetwork, string>;
 };
 
-export const heroPages = ["about", "agency", "news", "newsletter", "opportunities", "film-commission"] as const;
+export const heroPages = ["about", "agency", "news", "newsletter", "opportunities", "film-commission", "resources"] as const;
 
 export type HeroPage = (typeof heroPages)[number];
 
@@ -214,6 +215,68 @@ export type FilmCommissionSettings = {
   follow: FilmCommissionBlock;
 };
 
+/** Como aparecem os documentos de uma seccao da pagina Recursos. */
+export const resourceLayouts = ["accordion", "covers", "list"] as const;
+
+export type ResourceLayout = (typeof resourceLayouts)[number];
+
+/** Botao amarelo, link sublinhado, ou icones para ver e descarregar. */
+export const resourceLinkStyles = ["button", "link", "icons"] as const;
+
+export type ResourceLinkStyle = (typeof resourceLinkStyles)[number];
+
+/** Abrir noutro separador ou descarregar logo. */
+export const resourceLinkActions = ["open", "download"] as const;
+
+export type ResourceLinkAction = (typeof resourceLinkActions)[number];
+
+/** Documento (ou link) da pagina Recursos. */
+export type ResourceDocument = {
+  id: string;
+  title: string;
+  /** Texto curto opcional, debaixo do titulo. */
+  description: string;
+  /** PDF carregado, caminho do site ou https://. Vazio: aparece como "Em breve". */
+  url: string;
+  /** Capa, usada na grelha de capas. Vazio: cartao so com o titulo. */
+  coverUrl: string;
+  /** Vazio: segue o estilo da seccao. */
+  linkStyle: ResourceLinkStyle | "";
+  /** Texto do botao ou do link. Vazio: o da seccao. */
+  buttonLabel: string;
+  action: ResourceLinkAction;
+  isVisible: boolean;
+};
+
+/** Grupo de documentos: no acordeao e cada pais; nos outros, um subtitulo (opcional). */
+export type ResourceGroup = {
+  id: string;
+  title: string;
+  isVisible: boolean;
+  documents: ResourceDocument[];
+};
+
+/** Seccao da pagina Recursos: titulo, texto a esquerda e documentos a direita. */
+export type ResourceSection = {
+  id: string;
+  isVisible: boolean;
+  title: string;
+  /** Enter muda de linha, **texto** fica a amarelo, emails viram links. */
+  text: string;
+  layout: ResourceLayout;
+  linkStyle: ResourceLinkStyle;
+  /** Texto do botao, ex: "Ler documento". */
+  buttonLabel: string;
+  groups: ResourceGroup[];
+};
+
+/** Pagina Recursos: as seccoes aparecem por esta ordem, debaixo do destaque. */
+export type ResourcesSettings = {
+  sections: ResourceSection[];
+  /** Texto dos documentos ainda sem ficheiro. */
+  comingSoonLabel: string;
+};
+
 export type SeoSettings = {
   siteName: string;
   description: string;
@@ -234,10 +297,31 @@ export type SiteSettings = {
   about: AboutSettings;
   agency: AgencySettings;
   filmCommission: FilmCommissionSettings;
+  resources: ResourcesSettings;
   seo: SeoSettings;
 };
 
 const link = (id: string, label: string, href: string, isVisible = true): SiteLink => ({ id, label, href, isVisible });
+
+const resourceDocument = (id: string, title: string, values: Partial<ResourceDocument> = {}): ResourceDocument => ({
+  id,
+  title,
+  description: "",
+  url: "",
+  coverUrl: "",
+  linkStyle: "",
+  buttonLabel: "",
+  action: "open",
+  isVisible: true,
+  ...values,
+});
+
+const resourceGroup = (id: string, title: string, documents: ResourceDocument[]): ResourceGroup => ({
+  id,
+  title,
+  isVisible: true,
+  documents,
+});
 
 export const defaultSiteSettings: SiteSettings = {
   topbar: {
@@ -250,6 +334,7 @@ export const defaultSiteSettings: SiteSettings = {
       link("opportunities", "Oportunidades", "/opportunities"),
       link("newsletter", "Newsletter", "/newsletter"),
       link("film-commission", "Film Commission", "/film-commission"),
+      link("resources", "Recursos", "/resources"),
     ],
   },
   footer: {
@@ -263,6 +348,7 @@ export const defaultSiteSettings: SiteSettings = {
       link("workshops", "Workshops", "/workshops", false),
       link("newsletter", "Newsletter", "/newsletter"),
       link("film-commission", "Film Commission", "/film-commission"),
+      link("resources", "Recursos", "/resources"),
     ],
     contactLinks: [
       link("email", "redecinemapaloptl@gmail.com", "mailto:redecinemapaloptl@gmail.com"),
@@ -307,6 +393,12 @@ export const defaultSiteSettings: SiteSettings = {
         title: "Film Commission",
         description:
           "Estamos a estudar como pode funcionar um modelo de Film Commission nos PALOP e em Timor-Leste — e a preparar, entretanto, as ferramentas práticas de que o setor precisa.",
+      },
+      resources: {
+        imageUrl: "/assets/resources/hero.jpg",
+        title: "Recursos",
+        description:
+          "Nesta página encontras recursos adicionais como legislação setorial dos PALOP+TL e estudos de referência, desenvolvidos por várias entidades, sobre as ICC e o setor audiovisual.",
       },
     },
     fallbackImageUrl: "/assets/opportunities/hero.jpg",
@@ -665,6 +757,64 @@ export const defaultSiteSettings: SiteSettings = {
       ],
       documentsPosition: "afterTitle",
     },
+  },
+  resources: {
+    comingSoonLabel: "Em breve",
+    sections: [
+      {
+        id: "legislacao",
+        isVisible: true,
+        title: "Legislação",
+        text: "Encontras aqui toda a legislação disponível sobre o setor, no quadro legal dos nossos seis países.\n\nPodes consultar os documentos que te sejam úteis, e comparar as diferentes conjunturas que regulam o setor audiovisual nos PALOP e em Timor-Leste.",
+        layout: "accordion",
+        linkStyle: "button",
+        buttonLabel: "Ler documento",
+        groups: [
+          resourceGroup("angola", "Angola", [
+            resourceDocument("angola-lei-cinema", "Lei do Cinema e Audiovisual"),
+            resourceDocument("angola-direitos-autor", "Lei dos Direitos de Autor"),
+            resourceDocument("angola-lei-trabalho", "Lei do Trabalho"),
+            resourceDocument("angola-estatuto-artista", "Estatuto do Artista"),
+            resourceDocument("angola-cinematografia-aerea", "Lei da Cinematografia Aérea para fins civis"),
+          ]),
+          resourceGroup("cabo-verde", "Cabo Verde", []),
+          resourceGroup("guine-bissau", "Guiné-Bissau", []),
+          resourceGroup("mocambique", "Moçambique", []),
+          resourceGroup("sao-tome-e-principe", "São Tomé e Príncipe", []),
+          resourceGroup("timor-leste", "Timor-Leste", []),
+        ],
+      },
+      {
+        id: "estudos-setoriais",
+        isVisible: true,
+        title: "Estudos Setoriais",
+        text: "Encontras aqui uma compilação de estudos sobre o setor, de âmbito nacional, regional e internacional.\n\nPodes consultar os documentos que te sejam úteis, e comparar as diferentes conjunturas que regulam o setor audiovisual nos PALOP e em Timor-Leste.",
+        layout: "covers",
+        linkStyle: "button",
+        buttonLabel: "Ler documento",
+        groups: [
+          resourceGroup("estudos", "", [
+            resourceDocument("unesco-african-film-industry", "The African Film Industry (UNESCO)", {
+              coverUrl: "/assets/resources/estudos/unesco-african-film-industry.jpg",
+            }),
+            resourceDocument("icc-angola", "Mapping the cultural and creative industries in Angola (UNCTAD)", {
+              url: "/assets/resources/estudos/icc-angola.pdf",
+              coverUrl: "/assets/resources/estudos/icc-angola.jpg",
+            }),
+          ]),
+        ],
+      },
+      {
+        id: "outros",
+        isVisible: true,
+        title: "Outros",
+        text: "Há muita informação e conhecimento relevantes para o setor.\nAqui podes encontrar algumas dessas publicações.\n\nPodes também partilhar connosco outros recursos que consideras serem úteis para que os disponibilizemos neste espaço.\n\n**Usa o email:**\nredecinemapaloptl@gmail.com",
+        layout: "covers",
+        linkStyle: "button",
+        buttonLabel: "Ler documento",
+        groups: [resourceGroup("outros", "", [])],
+      },
+    ],
   },
   seo: {
     siteName: "Rede Cinema PALOP-TL",
