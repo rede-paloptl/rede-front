@@ -37,7 +37,7 @@ export const Login: React.FC = () => {
         let isCurrent = true;
 
         // O limite mensal so trava o envio de codigos; entrar com o numero funciona sempre.
-        void getWhatsAppAvailability().then(({ enabled }) => {
+        void getWhatsAppAvailability("login").then(({ enabled }) => {
             if (isCurrent) setIsWhatsAppEnabled(enabled);
         });
 

@@ -88,7 +88,7 @@ export const Signup: React.FC = () => {
     useEffect(() => {
         let isCurrent = true;
 
-        void getWhatsAppAvailability().then((availability) => {
+        void getWhatsAppAvailability("signup").then((availability) => {
             if (isCurrent) setWhatsApp(availability);
         });
 

@@ -312,10 +312,17 @@ const toAuthError = (err: unknown, fallbackMessage: string) => {
 }
 
 /** Se o site deve oferecer a opcao WhatsApp (envio configurado e margem no mes). */
-export const getWhatsAppAvailability = async (): Promise<WhatsAppAvailability> => {
+/** Paginas onde o painel pode esconder a opcao WhatsApp. */
+export type WhatsAppFlow = "login" | "signup" | "reset";
+
+type WhatsAppAvailabilityResponse = WhatsAppAvailability & { show?: Partial<Record<WhatsAppFlow, boolean>> };
+
+/** `enabled` ja diz se esta pagina mostra a opcao (envio configurado e visivel no painel). */
+export const getWhatsAppAvailability = async (flow: WhatsAppFlow): Promise<WhatsAppAvailability> => {
   try {
-    const responseData = await api.get<WhatsAppAvailability>("/api/v1/auth/phone/availability");
-    return responseData.data;
+    const { data } = await api.get<WhatsAppAvailabilityResponse>("/api/v1/auth/phone/availability");
+    // Uma API antiga nao manda `show`: tudo visivel, como antes.
+    return { enabled: data.enabled && data.show?.[flow] !== false, limitReached: data.limitReached };
   } catch {
     return { enabled: false, limitReached: false };
   }

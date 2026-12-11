@@ -365,7 +365,7 @@ const RecoverAccess: React.FC = () => {
     useEffect(() => {
         let isCurrent = true;
 
-        void getWhatsAppAvailability().then((availability) => {
+        void getWhatsAppAvailability("reset").then((availability) => {
             if (isCurrent) setWhatsApp(availability);
         });
 
