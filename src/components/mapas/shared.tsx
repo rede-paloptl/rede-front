@@ -266,9 +266,17 @@ export const useInView = (
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
 
 // Contador que sobe ate ao valor; ao mudar de valor parte do anterior.
-export const useCountUp = (target: number, active: boolean, duration = 1400) => {
+// O atraso so vale na primeira subida (com o numero ainda a zero), para a
+// contagem acontecer depois de o numero aparecer no ecra e nao escondida.
+export const useCountUp = (
+  target: number,
+  active: boolean,
+  duration = 1400,
+  delay = 0,
+) => {
   const [value, setValue] = useState(0);
   const valueRef = useRef(0);
+  const activatedAt = useRef<number | null>(null);
 
   useEffect(() => {
     if (!active) return;
@@ -279,10 +287,17 @@ export const useCountUp = (target: number, active: boolean, duration = 1400) => 
 
     let frame = 0;
     const from = valueRef.current;
-    const start = performance.now();
+    const now = performance.now();
+    activatedAt.current ??= now;
+    // Conta a partir de quando o mapa entrou no ecra: se os perfis chegam
+    // depois, nao se espera o atraso outra vez.
+    const start =
+      from === 0 ? Math.max(now, activatedAt.current + delay) : now;
 
     const tick = (now: number) => {
-      const progress = reduced ? 1 : Math.min(1, (now - start) / duration);
+      const progress = reduced
+        ? 1
+        : Math.max(0, Math.min(1, (now - start) / duration));
       valueRef.current = Math.round(
         from + (target - from) * easeOutCubic(progress),
       );
@@ -292,7 +307,7 @@ export const useCountUp = (target: number, active: boolean, duration = 1400) => 
 
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [target, active, duration]);
+  }, [target, active, duration, delay]);
 
   return value;
 };
@@ -302,7 +317,13 @@ export const CountUp: React.FC<{
   active: boolean;
   status: NetworkProfilesStatus;
   duration?: number;
-}> = ({ value, active, status, duration }) => {
-  const current = useCountUp(status === "ready" ? value : 0, active, duration);
+  delay?: number;
+}> = ({ value, active, status, duration, delay }) => {
+  const current = useCountUp(
+    status === "ready" ? value : 0,
+    active,
+    duration,
+    delay,
+  );
   return <>{formatStat(status, current)}</>;
 };

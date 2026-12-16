@@ -7,8 +7,12 @@ import type { FilmCommissionBlock, FilmCommissionDocument, FilmCommissionDocumen
 
 import { hasText } from './RichText'
 
-const iconLinkClass =
-  'flex size-8 shrink-0 items-center justify-center rounded-full border border-rede-white/70 text-rede-white transition-colors hover:border-rede-yellow hover:text-rede-yellow'
+// Botoes em destaque: pilulas com icone e texto. "Ver" e o principal (amarelo
+// cheio); "Baixar" tem contorno amarelo.
+const buttonBase =
+  'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors'
+const viewButtonClass = `${buttonBase} bg-rede-yellow text-black hover:bg-rede-white`
+const downloadButtonClass = `${buttonBase} border border-rede-yellow text-rede-yellow hover:border-rede-white hover:bg-rede-white hover:text-black`
 
 /** Documentos sem nome ou sem ficheiro ficam guardados no painel, mas nao aparecem no site. */
 export const visibleDocuments = (documents: FilmCommissionDocument[]) =>
@@ -41,9 +45,10 @@ export const SectionDocuments: React.FC<{
               rel="noopener noreferrer"
               title="Ver documento"
               aria-label={`Ver ${document.label}`}
-              className={iconLinkClass}
+              className={viewButtonClass}
             >
               <Eye className="size-4" />
+              Ver
             </a>
             <a
               href={document.url}
@@ -52,9 +57,10 @@ export const SectionDocuments: React.FC<{
               rel="noopener noreferrer"
               title="Descarregar documento"
               aria-label={`Descarregar ${document.label}`}
-              className={iconLinkClass}
+              className={downloadButtonClass}
             >
               <Download className="size-4" />
+              Baixar
             </a>
           </div>
         </li>

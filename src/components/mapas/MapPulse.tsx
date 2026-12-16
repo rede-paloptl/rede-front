@@ -47,7 +47,11 @@ import {
 
 const WIDTH = 1600;
 const HEIGHT = 900;
-const OVERVIEW: View = { center: [34, -2], zoom: 1 };
+// Escala da projeccao: um pouco maior, para os paises nao ficarem pequenos.
+const SCALE = 480;
+const OVERVIEW: View = { center: [36, -2], zoom: 1 };
+// No zoom o pais fica um pouco a esquerda do centro (em pixeis do mapa).
+const ZOOM_SHIFT_LEFT = 140;
 // Sem o cartao da direita, Africa chega-se para a direita: o cartao da
 // esquerda nao tapa Cabo Verde nem a Guine-Bissau.
 const OVERVIEW_SUGGESTION: View = { center: [24, -2], zoom: 1 };
@@ -74,15 +78,22 @@ interface Place {
   view: View;
 }
 
+// Pixeis (no mapa de 1600) por grau de longitude, com a escala da projeccao.
+const DEGREE = (SCALE * Math.PI) / 180;
+
 const PLACES: Place[] = MAP_COUNTRIES.map((country) => ({
   key: country.id,
   name: country.name,
   subtitle: country.capital,
-  view: { center: country.center, zoom: country.zoom },
+  view: {
+    // Mover o centro para este empurra o pais para a esquerda do ecra.
+    center: [
+      country.center[0] + ZOOM_SHIFT_LEFT / (DEGREE * country.zoom),
+      country.center[1],
+    ],
+    zoom: country.zoom,
+  },
 }));
-
-// Pixeis (no mapa de 1600) por grau de longitude, com a escala da projeccao.
-const DEGREE = (440 * Math.PI) / 180;
 const AFRICA_LONGITUDE = 20;
 
 // Festivais e Instituicoes ainda nao vem da API: sao sempre zero, sem espera.
@@ -355,20 +366,26 @@ export const MapPulse: React.FC<MapPulseProps> = ({
   const statDelay = delay;
 
   const card = (
-    <div className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.06] p-4 shadow-2xl backdrop-blur-md lg:p-5">
-      <div className="mb-2 flex items-baseline justify-between border-b border-white/10 pb-3">
-        <span className="text-xs text-white/60">Total</span>
-        <span className="text-sm text-white">
-          <strong className="text-xl text-rede-yellow tabular-nums">
+    <div className="flex flex-col rounded-2xl bg-rede-yellow p-4 text-rede-bg shadow-2xl shadow-black/50 lg:p-5">
+      <div className="mb-2 flex items-baseline justify-between border-b border-rede-bg/15 pb-3">
+        <span className="text-xs font-medium text-rede-bg/60">Total</span>
+        <span className="text-sm text-rede-bg">
+          <strong className="text-xl tabular-nums">
             <CountUp
               value={totals.individual}
               active={inView}
               status={status}
+              delay={1000}
             />
           </strong>{" "}
           prof. ·{" "}
-          <strong className="text-xl text-rede-yellow tabular-nums">
-            <CountUp value={totals.company} active={inView} status={status} />
+          <strong className="text-xl tabular-nums">
+            <CountUp
+              value={totals.company}
+              active={inView}
+              status={status}
+              delay={1000}
+            />
           </strong>{" "}
           emp.
         </span>
@@ -400,26 +417,26 @@ export const MapPulse: React.FC<MapPulseProps> = ({
                 className={cn(
                   "w-full cursor-pointer rounded-lg px-2 py-2 text-right transition-colors duration-300",
                   isSelected
-                    ? "bg-rede-yellow/15"
+                    ? "bg-rede-bg/15"
                     : open
-                      ? "bg-white/10"
-                      : "hover:bg-white/5",
+                      ? "bg-rede-bg/10"
+                      : "hover:bg-rede-bg/5",
                 )}
               >
                 <span className="flex items-center justify-end gap-3">
                   <span
                     className={cn(
-                      "text-sm font-medium",
-                      isSelected ? "text-rede-yellow" : "text-white",
+                      "text-sm text-rede-bg",
+                      isSelected ? "font-bold" : "font-medium",
                     )}
                   >
                     {place.name}
                   </span>
-                  <span className="min-w-8 text-sm font-bold text-white tabular-nums">
+                  <span className="min-w-8 text-sm font-bold text-rede-bg tabular-nums">
                     {formatStat(status, placeStats.total)}
                   </span>
                   <span
-                    className="size-4 shrink-0 rounded-[4px] bg-rede-yellow transition-transform duration-300"
+                    className="size-4 shrink-0 rounded-[4px] bg-rede-bg transition-transform duration-300"
                     style={{
                       opacity: isSelected ? 1 : intensity(place.key),
                       transform: open ? "scale(1.25)" : undefined,
@@ -440,10 +457,10 @@ export const MapPulse: React.FC<MapPulseProps> = ({
                         key={label}
                         className="flex items-baseline justify-end gap-1.5 pt-2"
                       >
-                        <span className="text-base leading-none font-bold text-rede-yellow tabular-nums">
+                        <span className="text-base leading-none font-bold text-rede-bg tabular-nums">
                           {isLiveRow(row) ? formatStat(status, value) : value}
                         </span>
-                        <span className="text-[11px] text-white/60">
+                        <span className="text-[11px] text-rede-bg/65">
                           {label}
                         </span>
                       </span>
@@ -458,6 +475,10 @@ export const MapPulse: React.FC<MapPulseProps> = ({
     </div>
   );
 
+  // O numero comeca a contar quando o bloco ja esta a aparecer.
+  const statStart = (index: number) =>
+    (intro ? 1100 + index * 150 : 400 + index * 120) + 200;
+
   const statBlocks = stats.map((stat, index) => (
     <StatBlock
       key={stat.label}
@@ -465,7 +486,12 @@ export const MapPulse: React.FC<MapPulseProps> = ({
       highlight={stat.highlight}
       compact={stats.length > 3}
       value={
-        <CountUp value={stat.value} active={inView} status={stat.status} />
+        <CountUp
+          value={stat.value}
+          active={inView}
+          status={stat.status}
+          delay={statStart(index)}
+        />
       }
       label={stat.label}
     />
@@ -486,7 +512,7 @@ export const MapPulse: React.FC<MapPulseProps> = ({
       >
         <ComposableMap
           projection="geoMercator"
-          projectionConfig={{ scale: 440, center: overview.center }}
+          projectionConfig={{ scale: SCALE, center: overview.center }}
           width={WIDTH}
           height={HEIGHT}
           className="block h-auto w-[1100px] lg:w-full"
@@ -753,9 +779,17 @@ export const MapPulse: React.FC<MapPulseProps> = ({
         </p>
       </div>
 
-      {/* Direita: o cartao de vidro, que tambem serve para escolher. */}
+      {/* Direita: o cartao, que tambem serve para escolher. Fica sobre o
+          Oceano Indico (nao tapa Timor-Leste) e sai de cena durante o zoom. */}
       {!isSuggestion && (
-        <div className="absolute top-1/2 right-[124px] hidden w-[26%] max-w-[340px] -translate-y-1/2 lg:block xl:right-[140px] xl:w-[22%]">
+        <div
+          aria-hidden={zoomed}
+          inert={zoomed}
+          className={cn(
+            "absolute top-1/2 right-[20.5%] hidden w-[26%] max-w-[300px] -translate-y-1/2 transition-[opacity,translate] duration-500 ease-out lg:block xl:w-[21%]",
+            zoomed && "pointer-events-none translate-x-8 opacity-0",
+          )}
+        >
           <div
             className="mp-anim mp-fade-up"
             style={{ "--d": "800ms" } as React.CSSProperties}
