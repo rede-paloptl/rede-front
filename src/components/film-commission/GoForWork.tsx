@@ -29,7 +29,7 @@ export const GoForWork: React.FC = () => {
             </Heading>
           )}
 
-          <SectionDocuments block={block} position="afterTitle" />
+          <SectionDocuments block={block} position="afterTitle" size="large" />
 
           {hasText(text) && (
             <Text className="mx-auto max-w-3xl text-center text-base font-semibold leading-6 sm:text-lg sm:leading-7 lg:text-[20px]">
@@ -38,7 +38,7 @@ export const GoForWork: React.FC = () => {
           )}
         </div>
 
-        <SectionDocuments block={block} position="end" />
+        <SectionDocuments block={block} position="end" size="large" />
       </div>
     </section>
   )

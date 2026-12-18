@@ -6,6 +6,7 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { Select } from "../ui/select";
 import { areSocialLinksValid, isValidDate, isValidEmail } from "@/lib/profileValidation";
+import { isStoredPhoneComplete } from "@/components/ui/phone-input";
 import { isProfileCountry } from "@/lib/taxonomy";
 import { socialFields } from "./data";
 import { SocialNetwork } from "@/types/Profile";
@@ -130,7 +131,7 @@ const isMiniStepComplete = (key: MiniStepKey, register: User): boolean => {
             return isProfileCountry(profileData.country)
                 && Boolean(profileData.city)
                 && isEmailOk
-                && hasText(profileData.professionalPhone);
+                && isStoredPhoneComplete(profileData.professionalPhone);
         case "association":
             return !profileData.associatedWithCompany?.status || hasText(profileData.associatedWithCompany.companyName);
         case "social":

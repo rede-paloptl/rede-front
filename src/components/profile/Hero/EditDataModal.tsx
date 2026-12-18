@@ -10,7 +10,7 @@ import { socialFields } from "@/components/Auth/data"
 import { getTaxonomy, isProfileCountry } from "@/lib/taxonomy"
 import { CountryField } from "@/components/Auth/CountryField";
 import { RegionCityFields } from "@/components/Auth/RegionCityFields";
-import { PhoneField } from "@/components/ui/phone-input";
+import { isStoredPhoneValid, MISSING_DIAL_CODE_MESSAGE, PhoneField } from "@/components/ui/phone-input";
 import { getCoreSkillOptions, getSkillOptions, toSkillId, toSkillLabel } from "../Bio/SectionEditSkills"
 import { Button } from "@/components/ui/button"
 import { Heading } from "@/components/ui/heading"
@@ -124,6 +124,9 @@ const validate = (values: FormValues, isIndividual: boolean): FormErrors => {
   if (values.professionalEmail.trim() && !isValidEmail(values.professionalEmail.trim())) {
     errors.professionalEmail = "Indique um email válido.";
   }
+
+  // A mensagem aparece no proprio campo de telefone.
+  if (!isStoredPhoneValid(values.professionalPhone)) errors.professionalPhone = MISSING_DIAL_CODE_MESSAGE;
 
   for (const field of socialFields) {
     const value = values.socialLinks[field.key];

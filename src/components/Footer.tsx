@@ -39,9 +39,10 @@ const socialItems: { network: SocialNetwork; label: string; icon: React.ReactNod
 export const Footer: React.FC<FooterProps> = ({
   variant = "yellow",
 }) => {
-  // Links e redes sociais geridos no painel (Personalizar > Rodapé).
-  const { footer } = useSiteSettings();
-  const menuItems = footer.menuLinks.filter((item) => item.isVisible);
+  // Contatos e redes sociais em Personalizar > Rodapé; o menu é o mesmo do
+  // topo (Personalizar > Menu do topo), para ficarem sempre iguais.
+  const { footer, topbar } = useSiteSettings();
+  const menuItems = topbar.links.filter((item) => item.isVisible);
   const contactItems = footer.contactLinks.filter((item) => item.isVisible);
 
   return (
@@ -107,7 +108,7 @@ export const Footer: React.FC<FooterProps> = ({
               level="h3"
               className={`${customBlur.className} mb-4 text-left text-[48px] leading-14 font-medium text-rede-white sm:text-[48px] sm:leading-14`}
             >
-              Contactos
+              Contatos
             </Heading>
 
             <address className="not-italic">

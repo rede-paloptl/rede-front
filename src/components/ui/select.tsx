@@ -113,6 +113,11 @@ export interface SelectProps {
   children?: React.ReactNode
   /** Nome da seta para leitores de ecrã, quando há `children`. */
   toggleLabel?: string
+  /** O que aparece no campo para o valor escolhido (por omissão, o rótulo da opção). */
+  renderValue?: (value: string, option?: SelectOption) => React.ReactNode
+  /** Nome do botão para leitores de ecrã (ex.: quando o campo só mostra o indicativo). */
+  ariaLabel?: string
+  id?: string
 }
 
 export const Select = ({
@@ -133,6 +138,9 @@ export const Select = ({
   createOption,
   children,
   toggleLabel,
+  renderValue,
+  ariaLabel,
+  id,
 }: SelectProps) => {
   const [isOpen, setIsOpen] = React.useState(false)
   const [query, setQuery] = React.useState('')
@@ -149,6 +157,8 @@ export const Select = ({
   useScrollHighlightedIntoView(listRef, isOpen, highlightedIndex)
 
   const selectedOption = options.find((opt) => opt.value === value)
+  // Com renderValue, um valor fora da lista (ex.: indicativo escrito) tambem aparece.
+  const hasValue = renderValue ? Boolean(value) : Boolean(selectedOption)
   const v = variantStyles[variant]
 
   // A opcao de repor ("Todos...") fica sempre visivel, mesmo a pesquisar.
@@ -207,9 +217,11 @@ export const Select = ({
         {children ?? (
           <button
             type="button"
+            id={id}
             disabled={disabled}
             aria-haspopup="listbox"
             aria-expanded={isOpen}
+            aria-label={ariaLabel}
             onClick={toggle}
             className={cn(
               selectTriggerVariants({ size }),
@@ -217,8 +229,12 @@ export const Select = ({
               isOpen && v.open,
             )}
           >
-            <span className={cn(!selectedOption && 'opacity-40 text-[12px] leading-4')}>
-              {selectedOption ? selectedOption.label : placeholder}
+            <span className={cn(!hasValue && 'opacity-40 text-[12px] leading-4')}>
+              {!hasValue
+                ? placeholder
+                : renderValue
+                  ? renderValue(value ?? '', selectedOption)
+                  : selectedOption?.label}
             </span>
           </button>
         )}

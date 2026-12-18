@@ -2,7 +2,6 @@
 
 import { ArrowUpRight, Download, Eye } from 'lucide-react'
 
-import { externalLinkProps } from '@/lib/siteSettings'
 import { cn } from '@/lib/utils'
 import type { ResourceDocument, ResourceLinkStyle, ResourceSection } from '@/types/SiteSettings'
 
@@ -19,16 +18,11 @@ export function resolveLink(document: ResourceDocument, section: ResourceSection
   }
 }
 
-/** Atributos do <a>: descarregar, ou abrir (noutro separador se for ficheiro ou outro site). */
+/** Atributos do <a>: descarregar, ou abrir. Os documentos abrem sempre fora do site (noutro separador). */
 function anchorProps(document: ResourceDocument) {
-  if (document.action === 'download') {
-    return { href: document.url, download: '', target: '_blank', rel: 'noopener noreferrer' }
-  }
+  const newTab = { target: '_blank', rel: 'noopener noreferrer' }
 
-  // PDFs do proprio site tambem abrem noutro separador, para nao sair da pagina.
-  const isFile = /\.pdf($|\?)/i.test(document.url)
-
-  return { href: document.url, ...(isFile ? { target: '_blank', rel: 'noopener noreferrer' } : externalLinkProps(document.url)) }
+  return document.action === 'download' ? { href: document.url, download: '', ...newTab } : { href: document.url, ...newTab }
 }
 
 const ActionIcon = ({ document, className }: { document: ResourceDocument; className?: string }) =>

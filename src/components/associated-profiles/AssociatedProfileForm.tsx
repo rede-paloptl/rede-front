@@ -21,6 +21,7 @@ import { Select } from "@/components/ui/select";
 import { Tag } from "@/components/ui/tag";
 import { Text } from "@/components/ui/text";
 import { areSocialLinksValid, isValidDate, isValidEmail } from "@/lib/profileValidation";
+import { isStoredPhoneComplete } from "@/components/ui/phone-input";
 import { getTaxonomy, isProfileCountry } from "@/lib/taxonomy";
 import type { SocialNetwork } from "@/types/Profile";
 import type { CompanyType } from "@/types/User";
@@ -75,7 +76,7 @@ const isStepComplete = (key: StepKey, entity: EntityData): boolean => {
       return isProfileCountry(entity.country)
         && Boolean(entity.city)
         && isValidEmail(entity.professionalEmail)
-        && hasText(entity.professionalPhone);
+        && isStoredPhoneComplete(entity.professionalPhone);
     case "services":
       return (entity.services.length > 0 || hasText(entity.otherService))
         && (!entity.rentsEquipment?.status || hasText(entity.rentsEquipment.equipmentName));

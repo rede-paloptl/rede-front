@@ -377,7 +377,7 @@ export const defaultSiteSettings: SiteSettings = {
     ],
     contactLinks: [
       link("email", "redecinemapaloptl@gmail.com", "mailto:redecinemapaloptl@gmail.com"),
-      link("phone", "+258 849517611", "tel:+258849517611"),
+      link("whatsapp", "WhatsApp: +258 84 951 7611", "https://wa.me/258849517611"),
       link("terms", "Termos de utilização", "/assets/termos-de-utilizacao.pdf"),
       link("privacy", "Política de privacidade", "/assets/politica-de-privacidade.pdf"),
     ],
@@ -853,7 +853,7 @@ export const defaultSiteSettings: SiteSettings = {
         buttonLabel: "Ler documento",
         sort: "recent",
         showSortOptions: true,
-        showSearch: false,
+        showSearch: true,
         showDates: true,
         initialCount: 6,
         coverTitle: "above",

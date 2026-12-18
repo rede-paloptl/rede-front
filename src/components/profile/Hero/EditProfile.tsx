@@ -13,7 +13,7 @@ import { Heading } from "@/components/ui/heading"
 import { Tag } from "@/components/ui/tag"
 import { customBlur } from "@/app/fonts"
 import { socialFields } from "@/components/Auth/data"
-import { PhoneField } from "@/components/ui/phone-input"
+import { isStoredPhoneValid, PhoneField } from "@/components/ui/phone-input"
 import { getCoreSkillOptions, toSkillId, toSkillLabel } from "../Bio/SectionEditSkills"
 import { Film, GlobeIcon, Mail, MonitorPlay, Music2, X } from "lucide-react"
 import Facebook from "@/icons/Facebook"
@@ -150,6 +150,9 @@ export const EditProfile: React.FC<EditProfileType> = ({
   // Os contactos guardam-se sozinhos, como já acontece com a foto e a capa —
   // assim não há um rascunho dentro de outro rascunho.
   const handleContactsSave = async () => {
+    // Sem indicativo, o proprio campo de telefone mostra o aviso.
+    if (!isStoredPhoneValid(contacts.professionalPhone)) return;
+
     const saved = await onSaveProfileData?.({
       professionalEmail: contacts.professionalEmail.trim(),
       professionalPhone: contacts.professionalPhone.trim(),
@@ -371,7 +374,7 @@ export const EditProfile: React.FC<EditProfileType> = ({
         </div>
 
         <div className='mt-8 flex gap-1'>
-          <Button disabled={isSaving} onClick={handleContactsSave}>
+          <Button disabled={isSaving || !isStoredPhoneValid(contacts.professionalPhone)} onClick={handleContactsSave}>
             {isSaving ? "A guardar..." : "Guardar contactos"}
           </Button>
 
