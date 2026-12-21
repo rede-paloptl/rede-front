@@ -48,8 +48,9 @@ import {
 const WIDTH = 1600;
 const HEIGHT = 900;
 // Escala da projeccao: um pouco maior, para os paises nao ficarem pequenos.
-const SCALE = 480;
-const OVERVIEW: View = { center: [36, -2], zoom: 1 };
+const SCALE = 520;
+// Africa a esquerda e Timor-Leste inteiro, com folga, a direita.
+const OVERVIEW: View = { center: [48, 5], zoom: 1 };
 // No zoom o pais fica um pouco a esquerda do centro (em pixeis do mapa).
 const ZOOM_SHIFT_LEFT = 140;
 // Sem o cartao da direita, Africa chega-se para a direita: o cartao da
@@ -159,22 +160,24 @@ const StatBlock: React.FC<{
   delay: string;
 }> = ({ value, label, highlight, compact, delay }) => (
   <div
-    className={cn(
-      "mp-anim mp-fade-up flex items-center gap-4 border-b border-white/15 last:border-b-0",
-      compact ? "py-2" : "py-3.5",
-    )}
+    className="mp-anim mp-fade-up flex items-center gap-4 border-b border-white/15 py-1.5 last:border-b-0"
     style={{ "--d": delay } as React.CSSProperties}
   >
     <span
       className={cn(
         "min-w-[3ch] leading-none font-bold tabular-nums",
-        compact ? "text-4xl" : "text-5xl xl:text-6xl",
+        compact ? "text-4xl" : "text-3xl xl:text-5xl",
         highlight ? "text-rede-yellow" : "text-white",
       )}
     >
       {value}
     </span>
-    <span className="max-w-[9rem] text-xs leading-tight font-medium text-white/80 xl:text-sm">
+    <span
+      className={cn(
+        "leading-tight font-medium text-white/80",
+        compact ? "max-w-[9rem] text-xs xl:text-sm" : "text-xs xl:text-base",
+      )}
+    >
       {label}
     </span>
   </div>
@@ -366,31 +369,7 @@ export const MapPulse: React.FC<MapPulseProps> = ({
   const statDelay = delay;
 
   const card = (
-    <div className="flex flex-col rounded-2xl bg-rede-yellow p-4 text-rede-bg shadow-2xl shadow-black/50 lg:p-5">
-      <div className="mb-2 flex items-baseline justify-between border-b border-rede-bg/15 pb-3">
-        <span className="text-xs font-medium text-rede-bg/60">Total</span>
-        <span className="text-sm text-rede-bg">
-          <strong className="text-xl tabular-nums">
-            <CountUp
-              value={totals.individual}
-              active={inView}
-              status={status}
-              delay={1000}
-            />
-          </strong>{" "}
-          prof. ·{" "}
-          <strong className="text-xl tabular-nums">
-            <CountUp
-              value={totals.company}
-              active={inView}
-              status={status}
-              delay={1000}
-            />
-          </strong>{" "}
-          emp.
-        </span>
-      </div>
-
+    <div className="flex flex-col rounded-2xl bg-rede-yellow p-2 text-rede-bg shadow-2xl shadow-black/50 lg:p-3">
       <ul className="flex flex-col" onMouseLeave={() => setHoveredKey(null)}>
         {PLACES.map((place, index) => {
           const isSelected = selected?.key === place.key;
@@ -415,7 +394,7 @@ export const MapPulse: React.FC<MapPulseProps> = ({
                 onFocus={() => setHoveredKey(place.key)}
                 onBlur={() => setHoveredKey(null)}
                 className={cn(
-                  "w-full cursor-pointer rounded-lg px-2 py-2 text-right transition-colors duration-300",
+                  "w-full cursor-pointer rounded-lg px-2 py-1.5 text-right transition-colors duration-300",
                   isSelected
                     ? "bg-rede-bg/15"
                     : open
@@ -484,7 +463,7 @@ export const MapPulse: React.FC<MapPulseProps> = ({
       key={stat.label}
       delay={statDelay(1100 + index * 150, 400 + index * 120)}
       highlight={stat.highlight}
-      compact={stats.length > 3}
+      compact={isSuggestion}
       value={
         <CountUp
           value={stat.value}
@@ -759,20 +738,22 @@ export const MapPulse: React.FC<MapPulseProps> = ({
           </div>
       )}
 
-      {/* Esquerda, a meia altura: alinhados com o cartao da direita. */}
+      {/* Esquerda, abaixo do meio: sobre o Atlantico Sul, sem tapar Cabo Verde nem a
+          Guine-Bissau. */}
       {!isSuggestion && (
         <div
           key={`stats-${titleKey}`}
-          className="pointer-events-none absolute top-1/2 left-10 hidden w-[17%] max-w-[240px] -translate-y-1/2 lg:block"
+          className="pointer-events-none absolute top-1/2 left-10 hidden w-[23%] max-w-[340px] lg:block"
         >
           {statBlocks}
         </div>
       )}
 
-      <div className="absolute bottom-6 left-6 hidden max-w-xs lg:bottom-10 lg:left-10 lg:block">
+      {/* Ao lado do titulo, com a letra das descricoes das outras heroes. */}
+      <div className="pointer-events-none absolute top-14 left-[44%] hidden max-w-[480px] pr-10 lg:block">
         <p
-          className="mp-anim mp-fade-up text-xs leading-relaxed text-white/70"
-          style={{ "--d": delay(1600, 700) } as React.CSSProperties}
+          className="mp-anim mp-fade-up text-base leading-relaxed font-semibold text-rede-white"
+          style={{ "--d": delay(900, 500) } as React.CSSProperties}
         >
           Conecta-te a realizadores, produtores, técnicos e criativos dos PALOP
           + Timor-Leste e da Diáspora.
@@ -786,7 +767,7 @@ export const MapPulse: React.FC<MapPulseProps> = ({
           aria-hidden={zoomed}
           inert={zoomed}
           className={cn(
-            "absolute top-1/2 right-[20.5%] hidden w-[26%] max-w-[300px] -translate-y-1/2 transition-[opacity,translate] duration-500 ease-out lg:block xl:w-[21%]",
+            "absolute top-[60%] right-[20.5%] hidden w-[26%] max-w-[300px] -translate-y-1/2 transition-[opacity,translate] duration-500 ease-out lg:block xl:w-[21%]",
             zoomed && "pointer-events-none translate-x-8 opacity-0",
           )}
         >
