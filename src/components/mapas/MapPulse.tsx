@@ -100,6 +100,10 @@ const AFRICA_LONGITUDE = 20;
 // Festivais e Instituicoes ainda nao vem da API: sao sempre zero, sem espera.
 const isLiveRow = (row: number) => row !== 2 && row !== 3;
 
+// Coluna do cartao amarelo, sobre o Oceano Indico (--u vem do palco).
+const CARD_COLUMN =
+  "left-[calc(50%+305*var(--u))] w-[26%] max-w-[300px] -translate-x-1/2 xl:w-[21%]";
+
 const placeOf = (key: string | null) =>
   PLACES.find((place) => place.key === key) ?? null;
 
@@ -160,14 +164,16 @@ const StatBlock: React.FC<{
   delay: string;
 }> = ({ value, label, highlight, compact, delay }) => (
   <div
-    className="mp-anim mp-fade-up flex items-center gap-4 border-b border-white/15 py-1.5 last:border-b-0"
+    className="mp-anim mp-fade-up flex items-center gap-4 border-b border-white/15 py-2 last:border-b-0"
     style={{ "--d": delay } as React.CSSProperties}
   >
     <span
       className={cn(
-        "min-w-[3ch] leading-none font-bold tabular-nums",
-        compact ? "text-4xl" : "text-3xl xl:text-5xl",
+        "min-w-[3ch] font-bold tabular-nums",
+        compact ? "text-4xl" : "text-[clamp(1.5rem,min(5dvh,3.2vw),3rem)]",
         highlight ? "text-rede-yellow" : "text-white",
+        // No fim: um text-[...] depois dele anulava-o.
+        "leading-none",
       )}
     >
       {value}
@@ -482,19 +488,27 @@ export const MapPulse: React.FC<MapPulseProps> = ({
       data-inview={inView}
       className={cn(
         "mp-stage relative overflow-hidden rounded-3xl border border-white/10 bg-rede-bg",
+        // Em desktop ocupa o ecra que sobra por baixo da topbar (h-16), sem
+        // scroll. --u e o tamanho no ecra de um pixel do mapa de 1600x900.
+        !isSuggestion &&
+          "lg:h-[max(calc(100dvh-4rem),32rem)] lg:[--u:min(100vw/1600,max(100dvh-4rem,32rem)/900)]",
         className,
       )}
     >
       <div
         ref={scrollerRef}
-        className="relative w-full overflow-x-auto lg:overflow-hidden"
+        className="relative w-full overflow-x-auto lg:h-full lg:overflow-hidden"
       >
         <ComposableMap
           projection="geoMercator"
           projectionConfig={{ scale: SCALE, center: overview.center }}
           width={WIDTH}
           height={HEIGHT}
-          className="block h-auto w-[1100px] lg:w-full"
+          // O que sobra dos lados ou em altura mostra mais mundo, em vez de cortar.
+          className={cn(
+            "block h-auto w-[1100px] lg:w-full",
+            !isSuggestion && "lg:h-full lg:overflow-visible",
+          )}
           aria-label="Mapa dos PALOP e de Timor-Leste"
         >
           <ZoomableGroup
@@ -738,25 +752,33 @@ export const MapPulse: React.FC<MapPulseProps> = ({
           </div>
       )}
 
-      {/* Esquerda, abaixo do meio: sobre o Atlantico Sul, sem tapar Cabo Verde nem a
-          Guine-Bissau. */}
+      {/* Esquerda, abaixo do meio: sobre o Atlantico Sul, sem tapar Cabo
+          Verde nem a Guine-Bissau. */}
       {!isSuggestion && (
         <div
           key={`stats-${titleKey}`}
-          className="pointer-events-none absolute top-1/2 left-10 hidden w-[23%] max-w-[340px] lg:block"
+          className="pointer-events-none absolute top-1/2 left-10 hidden w-[21%] max-w-[340px] xl:w-[23%] lg:block"
         >
           {statBlocks}
         </div>
       )}
 
-      {/* Ao lado do titulo, com a letra das descricoes das outras heroes. */}
-      <div className="pointer-events-none absolute top-14 left-[44%] hidden max-w-[480px] pr-10 lg:block">
+      {/* A altura do titulo, com a letra das descricoes das outras heroes. Na
+          REDE acaba onde acaba o cartao amarelo; sempre em 2 linhas,
+          cresce para a esquerda. */}
+      <div
+        className={cn(
+          "pointer-events-none absolute top-14 hidden justify-end lg:flex",
+          isSuggestion ? "left-[44%] max-w-[480px] pr-10" : CARD_COLUMN,
+        )}
+      >
         <p
-          className="mp-anim mp-fade-up text-base leading-relaxed font-semibold text-rede-white"
+          className="mp-anim mp-fade-up w-max shrink-0 whitespace-nowrap text-base leading-relaxed font-semibold text-rede-white"
           style={{ "--d": delay(900, 500) } as React.CSSProperties}
         >
-          Conecta-te a realizadores, produtores, técnicos e criativos dos PALOP
-          + Timor-Leste e da Diáspora.
+          Conecta-te a realizadores, produtores, técnicos e
+          <br />
+          criativos dos PALOP + Timor-Leste e da Diáspora.
         </p>
       </div>
 
@@ -767,8 +789,9 @@ export const MapPulse: React.FC<MapPulseProps> = ({
           aria-hidden={zoomed}
           inert={zoomed}
           className={cn(
-            "absolute top-[60%] right-[20.5%] hidden w-[26%] max-w-[300px] -translate-y-1/2 transition-[opacity,translate] duration-500 ease-out lg:block xl:w-[21%]",
-            zoomed && "pointer-events-none translate-x-8 opacity-0",
+            "absolute top-[60%] hidden -translate-y-1/2 transition-[opacity,translate] duration-500 ease-out lg:block",
+            CARD_COLUMN,
+            zoomed && "pointer-events-none translate-x-[calc(-50%+2rem)] opacity-0",
           )}
         >
           <div
