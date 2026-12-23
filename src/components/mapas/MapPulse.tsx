@@ -97,9 +97,6 @@ const PLACES: Place[] = MAP_COUNTRIES.map((country) => ({
 }));
 const AFRICA_LONGITUDE = 20;
 
-// Festivais e Instituicoes ainda nao vem da API: sao sempre zero, sem espera.
-const isLiveRow = (row: number) => row !== 2 && row !== 3;
-
 // Coluna do cartao amarelo, sobre o Oceano Indico (--u vem do palco).
 const CARD_COLUMN =
   "left-[calc(50%+305*var(--u))] w-[26%] max-w-[300px] -translate-x-1/2 xl:w-[21%]";
@@ -170,7 +167,7 @@ const StatBlock: React.FC<{
     <span
       className={cn(
         "min-w-[3ch] font-bold tabular-nums",
-        compact ? "text-4xl" : "text-[clamp(1.5rem,min(5dvh,3.2vw),3rem)]",
+        compact ? "text-4xl" : "text-[clamp(1.5rem,min(4.2dvh,3.2vw),3rem)]",
         highlight ? "text-rede-yellow" : "text-white",
         // No fim: um text-[...] depois dele anulava-o.
         "leading-none",
@@ -339,7 +336,7 @@ export const MapPulse: React.FC<MapPulseProps> = ({
         label: label.toLowerCase(),
         short: label,
         value,
-        status: isLiveRow(index) ? status : "ready",
+        status,
         highlight: index === 0,
       }))
     : [
@@ -353,6 +350,18 @@ export const MapPulse: React.FC<MapPulseProps> = ({
           label: "empresas do audiovisual",
           short: "Empresas",
           value: totals.company,
+          status,
+        },
+        {
+          label: "festivais",
+          short: "Festivais",
+          value: totals.festival,
+          status,
+        },
+        {
+          label: "instituições",
+          short: "Instituições",
+          value: totals.institution,
           status,
         },
         {
@@ -437,13 +446,13 @@ export const MapPulse: React.FC<MapPulseProps> = ({
                   )}
                 >
                   <span className="grid grid-cols-2 gap-x-4 gap-y-1 overflow-hidden">
-                    {statRows(placeStats).map(([label, value], row) => (
+                    {statRows(placeStats).map(([label, value]) => (
                       <span
                         key={label}
                         className="flex items-baseline justify-end gap-1.5 pt-2"
                       >
                         <span className="text-base leading-none font-bold text-rede-bg tabular-nums">
-                          {isLiveRow(row) ? formatStat(status, value) : value}
+                          {formatStat(status, value)}
                         </span>
                         <span className="text-[11px] text-rede-bg/65">
                           {label}
@@ -752,12 +761,12 @@ export const MapPulse: React.FC<MapPulseProps> = ({
           </div>
       )}
 
-      {/* Esquerda, abaixo do meio: sobre o Atlantico Sul, sem tapar Cabo
+      {/* Esquerda, a meio (seis linhas tem de caber em ecras baixos): sobre o Atlantico Sul, sem tapar Cabo
           Verde nem a Guine-Bissau. */}
       {!isSuggestion && (
         <div
           key={`stats-${titleKey}`}
-          className="pointer-events-none absolute top-1/2 left-10 hidden w-[21%] max-w-[340px] xl:w-[23%] lg:block"
+          className="pointer-events-none absolute top-[46%] left-10 hidden w-[21%] max-w-[340px] xl:w-[23%] lg:block"
         >
           {statBlocks}
         </div>

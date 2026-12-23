@@ -159,12 +159,21 @@ export const geoStyle = (
 export interface CountryStats {
   individual: number;
   company: number;
+  festival: number;
+  institution: number;
   total: number;
   /** Quantos deste pais vivem fora dele (cidade "Diaspora"). */
   diaspora: number;
 }
 
-const EMPTY: CountryStats = { individual: 0, company: 0, total: 0, diaspora: 0 };
+const EMPTY: CountryStats = {
+  individual: 0,
+  company: 0,
+  festival: 0,
+  institution: 0,
+  total: 0,
+  diaspora: 0,
+};
 
 // Numeros por pais a partir dos mesmos perfis da pagina REDE (a lista vem da
 // API e fica em cache entre os quatro mapas). Na pagina REDE chegam os perfis
@@ -177,7 +186,7 @@ export const useCountryStats = (scoped?: ProfileType[]) => {
   const { status } = network;
 
   return useMemo(() => {
-    const companyTypeId = getTaxonomy().profileTypeIdBySlug.empresa;
+    const typeIds = getTaxonomy().profileTypeIdBySlug;
     const idByValue = new Map(
       MAP_COUNTRIES.map((country) => [
         normalizeCountryValue(country.name),
@@ -193,7 +202,9 @@ export const useCountryStats = (scoped?: ProfileType[]) => {
       const id = profile.country && idByValue.get(profile.country);
       if (!id) return;
 
-      if (profile.type === companyTypeId) byId[id].company += 1;
+      if (profile.type === typeIds.empresa) byId[id].company += 1;
+      else if (profile.type === typeIds.festival) byId[id].festival += 1;
+      else if (profile.type === typeIds.instituicao) byId[id].institution += 1;
       else byId[id].individual += 1;
 
       byId[id].total += 1;
@@ -204,6 +215,8 @@ export const useCountryStats = (scoped?: ProfileType[]) => {
       (sum, stats) => ({
         individual: sum.individual + stats.individual,
         company: sum.company + stats.company,
+        festival: sum.festival + stats.festival,
+        institution: sum.institution + stats.institution,
         total: sum.total + stats.total,
         diaspora: sum.diaspora + stats.diaspora,
       }),
@@ -223,14 +236,12 @@ export type CountryStatsState = ReturnType<typeof useCountryStats>;
 export const formatStat = (status: NetworkProfilesStatus, value: number) =>
   status === "ready" ? value.toLocaleString("pt-PT") : "–";
 
-// Os mesmos quatro numeros do cartao do mapa da REDE. A API so distingue
-// contas individuais e de empresa: festivais e instituicoes ficam a zero ate
-// passarem a existir no perfil (tal como no mapa actual).
+// Os numeros de cada pais: um por tipo de perfil, e a sua Diaspora.
 export const statRows = (stats: CountryStats): [string, number][] => [
   ["Profissionais", stats.individual],
   ["Empresas", stats.company],
-  ["Festivais", 0],
-  ["Instituições", 0],
+  ["Festivais", stats.festival],
+  ["Instituições", stats.institution],
   ["Na Diáspora", stats.diaspora],
 ];
 
